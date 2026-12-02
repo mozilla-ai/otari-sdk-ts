@@ -60,6 +60,7 @@ export class Stream<Item> implements AsyncIterable<Item> {
       }
       consumed = true;
       let done = false;
+      let finished = false;
       try {
         for await (const sse of iterSSEMessages(response, controller)) {
           if (done) continue;
@@ -86,7 +87,16 @@ export class Stream<Item> implements AsyncIterable<Item> {
             );
           }
 
+          if (kind === "chat" && hasFinishReason(data)) finished = true;
+
           yield parseChunk(kind, data) as Item;
+        }
+        if (!done && kind === "chat" && !finished) {
+          // The gateway always ends a chat stream with [DONE], even after an
+          // error. A clean close before it means the completion was cut off,
+          // unless a choice already reported a finish_reason (some
+          // OpenAI-compatible servers omit [DONE]).
+          throw new Error("Stream ended before the [DONE] sentinel; the completion was truncated");
         }
         done = true;
       } catch (e) {
@@ -117,6 +127,16 @@ function parseChunk(kind: StreamKind, data: unknown): unknown {
     return ChatCompletionChunkFromJSON(data);
   }
   return data;
+}
+
+function hasFinishReason(data: unknown): boolean {
+  const choices = (data as { choices?: unknown } | null)?.choices;
+  return (
+    Array.isArray(choices) &&
+    choices.some(
+      (c) => c && typeof c === "object" && (c as { finish_reason?: unknown }).finish_reason,
+    )
+  );
 }
 
 function isAbortError(e: unknown): boolean {
