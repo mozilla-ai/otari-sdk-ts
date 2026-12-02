@@ -865,6 +865,51 @@ describe("OtariClient chat streaming", () => {
       client.completion({ model: "m", messages: [{ role: "user", content: "Hi" }], stream: true }),
     ).rejects.toBeInstanceOf(RateLimitError);
   });
+
+  it("throws when the stream ends before [DONE] without a finish_reason", async () => {
+    const mock = sseFetch(200, `data: ${chunk1}\n\n`);
+    const client = new OtariClient({
+      apiBase: "http://localhost:8000",
+      apiKey: "vk",
+      fetch: mock.fetch,
+    });
+    const stream = await client.completion({
+      model: "m",
+      messages: [{ role: "user", content: "Hi" }],
+      stream: true,
+    });
+
+    const contents: (string | null | undefined)[] = [];
+    await expect(async () => {
+      for await (const c of stream) {
+        contents.push(c.choices?.[0]?.delta?.content);
+      }
+    }).rejects.toThrow(/truncated/);
+    expect(contents).toEqual(["He"]);
+  });
+
+  it("ends cleanly without [DONE] once a choice reported a finish_reason", async () => {
+    const last =
+      '{"id":"c","object":"chat.completion.chunk","created":1,"model":"m",' +
+      '"choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}';
+    const mock = sseFetch(200, `data: ${chunk1}\n\ndata: ${last}\n\n`);
+    const client = new OtariClient({
+      apiBase: "http://localhost:8000",
+      apiKey: "vk",
+      fetch: mock.fetch,
+    });
+    const stream = await client.completion({
+      model: "m",
+      messages: [{ role: "user", content: "Hi" }],
+      stream: true,
+    });
+
+    let count = 0;
+    for await (const _ of stream) {
+      count++;
+    }
+    expect(count).toBe(2);
+  });
 });
 
 // ---------------------------------------------------------------------------
