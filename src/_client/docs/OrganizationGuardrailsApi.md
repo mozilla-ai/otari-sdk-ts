@@ -18,7 +18,7 @@ All URIs are relative to *http://localhost*
 
 Create Organization Guardrail
 
-Mandate a guardrail across the organization. Organization owners and admins only.  The guardrail runs on every request from the workspaces it is scoped to, in addition to whatever the caller asked for, with the stricter of the two settings applying to a profile both name. Set &#x60;&#x60;applies_to_all_workspaces&#x60;&#x60; for it to cover workspaces created later; otherwise a new workspace inherits nothing and the entry runs only in the workspaces &#x60;&#x60;workspace_ids&#x60;&#x60; lists.
+Mandate a guardrail across the organization. Organization owners and admins only.  The guardrail runs on every request from the workspaces it is scoped to, in addition to whatever the caller asked for, with the stricter of the two settings applying to a profile both name. Set &#x60;&#x60;applies_to_all_workspaces&#x60;&#x60; for it to cover workspaces created later; otherwise a new workspace inherits nothing and the entry runs only in the workspaces &#x60;&#x60;workspace_ids&#x60;&#x60; lists.  An entry with no &#x60;&#x60;url&#x60;&#x60; of its own goes to the deployment\&#39;s guardrails service, and may send it only the &#x60;&#x60;validate_kwargs&#x60;&#x60; its catalog declares for the profile, never &#x60;&#x60;model_id&#x60;&#x60; or &#x60;&#x60;system_prompt&#x60;&#x60;: anything else is a 400.
 
 ### Example
 
@@ -320,7 +320,7 @@ example().catch(console.error);
 
 Update Organization Guardrail
 
-Change a guardrail\&#39;s profile, endpoint, credential, modes, or scope.  Organization owners and admins only. Omitted fields are left as they are; &#x60;&#x60;workspace_ids&#x60;&#x60; replaces the scope whole when sent, and &#x60;&#x60;url&#x60;&#x60; and &#x60;&#x60;credential&#x60;&#x60; are cleared by sending an empty string rather than null.
+Change a guardrail\&#39;s profile, endpoint, credential, modes, or scope.  Organization owners and admins only. Omitted fields are left as they are; &#x60;&#x60;workspace_ids&#x60;&#x60; replaces the scope whole when sent, and &#x60;&#x60;url&#x60;&#x60; and &#x60;&#x60;credential&#x60;&#x60; are cleared by sending an empty string rather than null. An entry left with no &#x60;&#x60;url&#x60;&#x60; of its own is held to the deployment guardrails service\&#39;s catalog, as on a create. A change that sends the checks somewhere else (another &#x60;&#x60;url&#x60;&#x60;, a new path included, a definition, or the deployment\&#39;s guardrails URL) must send &#x60;&#x60;credential&#x60;&#x60; and any secret &#x60;&#x60;validate_kwargs&#x60;&#x60; again, or clear them, while any are stored: otherwise it is a 400. A change of &#x60;&#x60;profile&#x60;&#x60;, or of anything in &#x60;&#x60;validate_kwargs&#x60;&#x60; beside a &#x60;&#x60;***&#x60;&#x60; but a top-level number or switch, must send the secret &#x60;&#x60;validate_kwargs&#x60;&#x60; again; the credential may stay. While the stored arguments cannot be decrypted, a move or a &#x60;&#x60;profile&#x60;&#x60; change is a 400: they would go with it, and nothing overwrites them.
 
 ### Example
 
