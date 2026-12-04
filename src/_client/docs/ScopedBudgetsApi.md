@@ -18,7 +18,7 @@ All URIs are relative to *http://localhost*
 
 Create Scoped Budget
 
-Create a scoped budget.  Answers 404 when the scope names nothing, rather than creating a ceiling that can never bind.
+Create a scoped budget.  Answers 404 when the scope names nothing, and when the scope or the budget sits in another organization than the one this request acts in, rather than creating a ceiling that can never bind or that another tenant can move.
 
 ### Example
 
@@ -240,7 +240,7 @@ example().catch(console.error);
 
 List Scoped Budgets
 
-List scoped budgets, optionally filtered to one scope.
+List the scoped budgets in the caller\&#39;s organization, optionally filtered to one scope.
 
 ### Example
 
