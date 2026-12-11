@@ -606,7 +606,9 @@ export class OtariClient {
  * `tools` array (from the `mcp_tool_listing` block) is required, so its
  * deserializer throws on every block that has no `tools`. Each block that
  * lacks one gets an empty array for the conversion, which is dropped again
- * afterwards. Remove this once the gateway's codegen keeps the union intact.
+ * afterwards. Once the core is regenerated with the blocks typed as plain
+ * objects (mozilla-ai/otari#3974), the deserializer no longer touches them,
+ * this padding is a no-op, and it can be removed.
  */
 function messageResponseFromJSON(json: Record<string, unknown>): MessageResponse {
   const blocks = Array.isArray(json.content) ? (json.content as Record<string, unknown>[]) : [];
