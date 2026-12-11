@@ -1,12 +1,13 @@
 
 # ActivationApiKeyPublic
 
-The API key the guide hands out, with its plaintext.  Returned once per call and never stored in plaintext, like every other key this gateway mints: a page reload issues a new one and rotates the same row, which is what makes the guide able to show a working key without keeping a readable secret anywhere.
+The API key the guide hands out, with its plaintext.  Returned once, on the press that asked for it, and never stored in plaintext, like every other key this gateway mints.
 
 ## Properties
 
 Name | Type
 ------------ | -------------
+`expiresAt` | string
 `key` | string
 `keyId` | string
 `keyName` | string
@@ -20,6 +21,7 @@ import type { ActivationApiKeyPublic } from ''
 
 // TODO: Update the object below with actual values
 const example = {
+  "expiresAt": null,
   "key": null,
   "keyId": null,
   "keyName": null,

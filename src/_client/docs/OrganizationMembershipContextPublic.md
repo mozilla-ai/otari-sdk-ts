@@ -7,9 +7,9 @@ An organization plus the caller\'s standing in it.  What every tenancy page read
 
 Name | Type
 ------------ | -------------
-`byoProviderKeysAllowed` | boolean
 `caller` | [CallerIdentityPublic](CallerIdentityPublic.md)
 `deploymentOperator` | boolean
+`maxApiKeyLifetimeDays` | number
 `organization` | [OrganizationPublic](OrganizationPublic.md)
 `organizationMemberId` | string
 `providerKeyEncryptionAvailable` | boolean
@@ -24,9 +24,9 @@ import type { OrganizationMembershipContextPublic } from ''
 
 // TODO: Update the object below with actual values
 const example = {
-  "byoProviderKeysAllowed": null,
   "caller": null,
   "deploymentOperator": null,
+  "maxApiKeyLifetimeDays": null,
   "organization": null,
   "organizationMemberId": null,
   "providerKeyEncryptionAvailable": null,
