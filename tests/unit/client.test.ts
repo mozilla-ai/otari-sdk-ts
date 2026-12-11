@@ -910,6 +910,28 @@ describe("OtariClient chat streaming", () => {
     }
     expect(count).toBe(2);
   });
+
+  it("does not require [DONE] on a responses stream", async () => {
+    const event = '{"type":"response.completed","response":{"id":"r"}}';
+    const mock = sseFetch(200, `event: response.completed\ndata: ${event}\n\n`);
+    const client = new OtariClient({
+      apiBase: "http://localhost:8000",
+      platformToken: "tk",
+      fetch: mock.fetch,
+    });
+    const stream = (await client.response({
+      model: "m",
+      input: "Hi",
+      stream: true,
+    })) as AsyncIterable<unknown>;
+
+    const events: unknown[] = [];
+    for await (const e of stream) {
+      events.push(e);
+    }
+    expect(events).toEqual([JSON.parse(event)]);
+    expect(mock.last.headers.authorization).toBe("Bearer tk");
+  });
 });
 
 // ---------------------------------------------------------------------------
