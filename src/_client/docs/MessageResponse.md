@@ -8,7 +8,7 @@ Name | Type
 ------------ | -------------
 `id` | string
 `container` | [MRBetaContainer](MRBetaContainer.md)
-`content` | [Array&lt;Content17Inner&gt;](Content17Inner.md)
+`content` | Array&lt;{ [key: string]: any; }&gt;
 `diagnostics` | [MRBetaDiagnostics](MRBetaDiagnostics.md)
 `model` | [Model1](Model1.md)
 `role` | string
