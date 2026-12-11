@@ -1,13 +1,13 @@
 
 # ActiveOrganizationMemberUpdateRequest
 
+What an owner or admin may change about a member.  Not their status: a status is the result of an act, so each direction is its own request. Removal ends a membership, restoring brings one back, and the holder accepts their own invitation.  NOTE: Extra fields are refused rather than ignored, so a caller still sending a status is told rather than answered with a change that did not happen.
 
 ## Properties
 
 Name | Type
 ------------ | -------------
 `role` | string
-`status` | string
 
 ## Example
 
@@ -17,7 +17,6 @@ import type { ActiveOrganizationMemberUpdateRequest } from ''
 // TODO: Update the object below with actual values
 const example = {
   "role": null,
-  "status": null,
 } satisfies ActiveOrganizationMemberUpdateRequest
 
 console.log(example)

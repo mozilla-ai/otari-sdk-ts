@@ -1,7 +1,7 @@
 
 # ActiveOrganizationMemberPublic
 
-A member row joined to the identity behind it, as the roster shows it.  Field-for-field the platform\'s shape, so the ported roster page is not rewritten around a new contract, except that ``email`` is nullable here (a local operator identity has no sign-in address).  ``invitation_id`` and ``invitation_expires_at`` name an ``invited`` row\'s current invitation, which may have expired, so the roster can offer to revoke or reissue it.  ``is_sso_account`` records how the account came about, not whether the connection still admits it: an organization that repoints or drops its connection leaves the account provisioned by one and unable to sign in.  ``attribution_user_id`` is the addition the platform has no counterpart for. Keys, budgets, and usage attach to the gateway\'s string-keyed ``users`` row, not to this UUID identity, so this carries the ``user_id`` a caller passes to when minting a key for this member. It is null when no usable row exists (nobody minted one, or it was soft-deleted through soft-deleted), which is the signal not to offer this member as a key owner: key creation would refuse. How the two ids converge is the open question in otari-ai#1727; this field is the join until it is answered, and is what lets either answer land without the dashboard changing.
+A member row joined to the identity behind it, as a member list shows it.  Field-for-field the platform\'s shape, so the ported member page is not rewritten around a new contract, except that ``email`` is nullable here (a local operator identity has no sign-in address).  ``invitation_id`` and ``invitation_expires_at`` name an ``invited`` row\'s current invitation, which may have expired, so a caller can offer to revoke or reissue it.  ``is_sso_account`` records how the account came about, not whether the connection still admits it: an organization that repoints or drops its connection leaves the account provisioned by one and unable to sign in.  ``ended_reason`` says why a membership ended, and is null where the caller does not manage the organization. Withheld rather than zeroed, because a null would otherwise read as a membership nobody removed, and because it says that a named person refused an invitation.  ``attribution_user_id`` is the addition the platform has no counterpart for. Keys, budgets, and usage attach to the gateway\'s string-keyed ``users`` row, not to this UUID identity, so this carries the ``user_id`` a caller passes to when minting a key for this member. It is null when no usable row exists (nobody minted one, or it was soft-deleted through soft-deleted), which is the signal not to offer this member as a key owner: key creation would refuse. How the two ids converge is the open question in otari-ai#1727; this field is the join until it is answered, and is what lets either answer land without the dashboard changing.
 
 ## Properties
 
@@ -12,6 +12,7 @@ Name | Type
 `avatarFace` | number
 `createdAt` | Date
 `email` | string
+`endedReason` | string
 `fullName` | string
 `invitationExpiresAt` | Date
 `invitationId` | string
@@ -35,6 +36,7 @@ const example = {
   "avatarFace": null,
   "createdAt": null,
   "email": null,
+  "endedReason": null,
   "fullName": null,
   "invitationExpiresAt": null,
   "invitationId": null,
