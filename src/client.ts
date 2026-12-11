@@ -25,6 +25,7 @@
  */
 
 import {
+  type ApiResponse,
   BatchesApi,
   type ChatCompletion,
   ChatCompletionFromJSON,
@@ -39,6 +40,7 @@ import {
   ImagesApi,
   type ImagesResponse,
   type MessageResponse,
+  MessageResponseFromJSON,
   MessagesApi,
   MessagesRequestFromJSON,
   type ModelObject,
@@ -52,7 +54,7 @@ import {
 } from "./_client/index.js";
 import { ControlPlane } from "./controlPlane.js";
 import { OtariError } from "./errors.js";
-import { mapError, mapResponse } from "./mapError.js";
+import { mapError, mapResponse, refuseRedirects } from "./mapError.js";
 import { type ChatCompletionChunk, Stream, type StreamKind } from "./streaming.js";
 import type {
   BatchResult,
@@ -184,7 +186,7 @@ export class OtariClient {
 
     // One shared fetch implementation across the generated core, the streaming
     // shim, and the control-plane — the single seam tests mock.
-    this.fetchApi = options.fetch ?? globalThis.fetch;
+    this.fetchApi = refuseRedirects(options.fetch ?? globalThis.fetch);
 
     // The generated operation paths already include `/api/v1`, so the core's
     // basePath is the gateway origin. Per-mode auth + default headers are passed
@@ -295,11 +297,12 @@ export class OtariClient {
     if (params.stream) {
       return this.stream<unknown>("/messages", { ...params, stream: true }, "messages");
     }
-    return this.call(() =>
-      this.messagesApi.messagesCreateMessage({
+    const json = await this.callJson<Record<string, unknown>>(() =>
+      this.messagesApi.messagesCreateMessageRaw({
         messagesRequest: MessagesRequestFromJSON(params),
       }),
     );
+    return messageResponseFromJSON(json);
   }
 
   /**
@@ -446,34 +449,40 @@ export class OtariClient {
 
   // -- Batch operations -----------------------------------------------------
 
-  /** Create a batch job. */
+  /**
+   * Create a batch job.
+   *
+   * The batch methods return the gateway's JSON as sent (snake_case keys), not
+   * the generated camelCase models, so their shape matches `BatchWithProvider`
+   * and `BatchResult`.
+   */
   async createBatch(params: CreateBatchParams): Promise<BatchWithProvider> {
-    return this.call(() =>
-      this.batchesApi.batchesCreateBatch({
+    return this.callJson<BatchWithProvider>(() =>
+      this.batchesApi.batchesCreateBatchRaw({
         createBatchRequest: CreateBatchRequestFromJSON(params),
       }),
-    ) as Promise<BatchWithProvider>;
+    );
   }
 
   /** Retrieve the status of a batch job. */
   async retrieveBatch(batchId: string, provider: string): Promise<unknown> {
-    return this.call(() => this.batchesApi.batchesRetrieveBatch({ batchId, provider }));
+    return this.callJson(() => this.batchesApi.batchesRetrieveBatchRaw({ batchId, provider }));
   }
 
   /** Cancel a batch job. */
   async cancelBatch(batchId: string, provider: string): Promise<unknown> {
-    return this.call(() => this.batchesApi.batchesCancelBatch({ batchId, provider }));
+    return this.callJson(() => this.batchesApi.batchesCancelBatchRaw({ batchId, provider }));
   }
 
   /** List batch jobs for a provider. */
   async listBatches(provider: string, options?: ListBatchesOptions): Promise<unknown[]> {
-    const result = (await this.call(() =>
-      this.batchesApi.batchesListBatches({
+    const result = await this.callJson<{ data?: unknown[] }>(() =>
+      this.batchesApi.batchesListBatchesRaw({
         provider,
         after: options?.after,
         limit: options?.limit,
       }),
-    )) as { data?: unknown[] };
+    );
     return Array.isArray(result?.data) ? result.data : [];
   }
 
@@ -483,9 +492,9 @@ export class OtariClient {
    * @throws {BatchNotCompleteError} If the batch is not yet complete (HTTP 409).
    */
   async retrieveBatchResults(batchId: string, provider: string): Promise<BatchResult> {
-    const data = (await this.call(() =>
-      this.batchesApi.batchesRetrieveBatchResults({ batchId, provider }),
-    )) as { results?: Array<{ custom_id: string; result?: unknown; error?: unknown }> };
+    const data = await this.callJson<{
+      results?: Array<{ custom_id: string; result?: unknown; error?: unknown }>;
+    }>(() => this.batchesApi.batchesRetrieveBatchResultsRaw({ batchId, provider }));
     const results = Array.isArray(data?.results) ? data.results : [];
     return {
       results: results.map((entry) => ({
@@ -508,6 +517,15 @@ export class OtariClient {
     } catch (error) {
       throw await mapError(error);
     }
+  }
+
+  /**
+   * Run a generated-core `...Raw` call and return the response body as parsed
+   * JSON, skipping the generated model transform. Errors map as in `call`.
+   */
+  private async callJson<T = unknown>(fn: () => Promise<ApiResponse<unknown>>): Promise<T> {
+    const response = await this.call(fn);
+    return (await response.raw.json()) as T;
   }
 
   /**
@@ -579,4 +597,29 @@ export class OtariClient {
     }
     return response;
   }
+}
+
+/**
+ * Deserialize a `/messages` response into the generated `MessageResponse`.
+ *
+ * The generator merges the content-block union into one interface whose
+ * `tools` array (from the `mcp_tool_listing` block) is required, so its
+ * deserializer throws on every block that has no `tools`. Each block that
+ * lacks one gets an empty array for the conversion, which is dropped again
+ * afterwards. Once the core is regenerated with the blocks typed as plain
+ * objects (mozilla-ai/otari#3974), the deserializer no longer touches them,
+ * this padding is a no-op, and it can be removed.
+ */
+function messageResponseFromJSON(json: Record<string, unknown>): MessageResponse {
+  const blocks = Array.isArray(json.content) ? (json.content as Record<string, unknown>[]) : [];
+  const response = MessageResponseFromJSON({
+    ...json,
+    content: blocks.map((block) => ("tools" in block ? block : { ...block, tools: [] })),
+  });
+  response.content.forEach((block, index) => {
+    if (!("tools" in blocks[index])) {
+      delete (block as { tools?: unknown }).tools;
+    }
+  });
+  return response;
 }

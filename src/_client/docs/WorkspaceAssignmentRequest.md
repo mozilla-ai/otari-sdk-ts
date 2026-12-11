@@ -1,7 +1,7 @@
 
 # WorkspaceAssignmentRequest
 
-A workspace and the role to grant in it, applied when a member is added.
+A workspace and the role to grant in it, applied when a member joins.
 
 ## Properties
 
