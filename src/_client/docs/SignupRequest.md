@@ -7,8 +7,10 @@ Set a password for an address, claiming or registering it.
 
 Name | Type
 ------------ | -------------
+`challengeToken` | string
 `email` | string
 `fullName` | string
+`invite` | string
 `password` | string
 `termsAccepted` | boolean
 
@@ -19,8 +21,10 @@ import type { SignupRequest } from ''
 
 // TODO: Update the object below with actual values
 const example = {
+  "challengeToken": null,
   "email": null,
   "fullName": null,
+  "invite": null,
   "password": null,
   "termsAccepted": null,
 } satisfies SignupRequest

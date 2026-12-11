@@ -38,8 +38,8 @@ export type {
  * Batch response with the gateway-injected `provider` field.
  *
  * The gateway adds a `provider` string to the response on `POST /api/v1/batches`.
- * The generated batch responses are untyped (`any`), so this captures the
- * provider field for callers who need it.
+ * The batch methods return the gateway's JSON with its snake_case keys rather
+ * than the generated camelCase `BatchResponse`, so this types that JSON.
  */
 export type BatchWithProvider = { id: string; status: string; provider: string } & Record<
   string,

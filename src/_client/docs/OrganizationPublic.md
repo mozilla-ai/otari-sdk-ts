@@ -10,6 +10,7 @@ Name | Type
 `createdByUserId` | string
 `id` | string
 `name` | string
+`privateInferenceEnabled` | boolean
 `slug` | string
 `updatedAt` | Date
 
@@ -24,6 +25,7 @@ const example = {
   "createdByUserId": null,
   "id": null,
   "name": null,
+  "privateInferenceEnabled": null,
   "slug": null,
   "updatedAt": null,
 } satisfies OrganizationPublic

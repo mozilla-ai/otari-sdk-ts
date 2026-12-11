@@ -1,7 +1,7 @@
 
 # OrganizationGuardrailDefinitionUpdate
 
-Partial update. Only the fields the caller sets are applied.  ``create_kwargs`` replaces the arguments whole when sent, and an argument the catalog marks secret keeps its stored value where the caller echoes back the ``***`` a read gave them. Omitting it leaves both columns untouched *and reads neither*, which is what lets an admin on a deployment whose ``OTARI_SECRET_KEY`` has moved still flip ``enabled`` and repair the row by typing the credential again.  Changing ``guardrail_name`` without sending ``create_kwargs`` re-splits the stored arguments under the new class, because the plain/secret split is the old class\'s answer and would otherwise go stale.
+Partial update. Only the fields the caller sets are applied.  ``create_kwargs`` replaces the arguments whole when sent, and an argument the catalog marks secret keeps its stored value where the caller echoes back the ``***`` a read gave them. Omitting it leaves both columns untouched *and reads neither*, which is what lets an admin on a deployment whose ``OTARI_SECRET_KEY`` has moved still flip ``enabled`` and repair the row by typing the credential again.  Changing ``guardrail_name`` without sending ``create_kwargs`` re-splits the stored arguments under the new class, because the plain/secret split is the old class\'s answer and would otherwise go stale.  A stored credential is kept through ``***`` only while ``guardrail_name`` and every argument that is not a credential, but a top-level number or switch, stay as they were: an edit that changes any of them and sends ``***`` is refused, so the credentials are typed again.
 
 ## Properties
 

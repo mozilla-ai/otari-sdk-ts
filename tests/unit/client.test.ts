@@ -25,6 +25,7 @@ import {
   UnsupportedCapabilityError,
   UpstreamProviderError,
 } from "../../src/errors.js";
+import type { MessageResponse } from "../../src/types.js";
 
 // ---------------------------------------------------------------------------
 // Transport mock: a fake `fetch` that records the last request and serves a
@@ -380,6 +381,48 @@ describe("OtariClient.message", () => {
     expect(mock.last.url).toMatch(/\/api\/v1\/messages$/);
     expect((mock.last.body as Record<string, unknown>).max_tokens).toBe(64);
     expect((mock.last.body as Record<string, unknown>).model).toBe("anthropic:claude-3-5-sonnet");
+  });
+});
+
+describe("OtariClient.message content blocks", () => {
+  it("deserializes a text block without inventing a tools field", async () => {
+    const mock = jsonFetch(200, { ...MESSAGE_RESPONSE, stop_reason: "end_turn" });
+    const client = new OtariClient({
+      apiBase: "http://localhost:8000",
+      apiKey: "vk",
+      fetch: mock.fetch,
+    });
+    const result = (await client.message({
+      model: "anthropic:claude-3-5-sonnet",
+      messages: [{ role: "user", content: "Hi" }],
+      max_tokens: 64,
+    })) as MessageResponse;
+    expect(result.stopReason).toBe("end_turn");
+    expect(result.content[0].text).toBe("Hi");
+    expect("tools" in result.content[0]).toBe(false);
+  });
+
+  it("keeps the tools of an mcp_tool_listing block", async () => {
+    const mock = jsonFetch(200, {
+      ...MESSAGE_RESPONSE,
+      content: [
+        { type: "mcp_tool_listing", id: "l1", mcp_server_name: "s", tools: [] },
+        { type: "text", text: "Hi" },
+      ],
+    });
+    const client = new OtariClient({
+      apiBase: "http://localhost:8000",
+      apiKey: "vk",
+      fetch: mock.fetch,
+    });
+    const result = (await client.message({
+      model: "anthropic:claude-3-5-sonnet",
+      messages: [{ role: "user", content: "Hi" }],
+      max_tokens: 64,
+    })) as MessageResponse;
+    expect(result.content[0].tools).toEqual([]);
+    expect(result.content[0].mcpServerName).toBe("s");
+    expect("tools" in result.content[1]).toBe(false);
   });
 });
 
@@ -858,7 +901,11 @@ describe("OtariClient batch methods", () => {
       apiKey: "k",
       fetch: mock.fetch,
     });
-    await client.retrieveBatch("batch_abc123", "openai");
+    const result = (await client.retrieveBatch("batch_abc123", "openai")) as Record<
+      string,
+      unknown
+    >;
+    expect(result.status).toBe("validating");
     expect(mock.last.url).toContain("/api/v1/batches/batch_abc123");
     expect(mock.last.url).toContain("provider=openai");
     expect(mock.last.method).toBe("GET");
@@ -877,6 +924,41 @@ describe("OtariClient batch methods", () => {
     expect(result).toHaveLength(2);
     expect(mock.last.url).toContain("after=cur");
     expect(mock.last.url).toContain("limit=10");
+  });
+
+  it("returns batch JSON with the gateway's snake_case keys", async () => {
+    const mock = jsonFetch(200, { ...batchResponse, created_at: 1, input_file_id: "file-1" });
+    const client = new OtariClient({
+      apiBase: "http://localhost:8000",
+      apiKey: "k",
+      fetch: mock.fetch,
+    });
+    const result = await client.createBatch({
+      model: "openai:gpt-4o-mini",
+      requests: [{ custom_id: "r1", body: {} }],
+    });
+    expect(result.created_at).toBe(1);
+    expect(result.input_file_id).toBe("file-1");
+    expect(result).not.toHaveProperty("createdAt");
+  });
+
+  it("retrieveBatchResults keeps each result as the gateway sent it", async () => {
+    const mock = jsonFetch(200, {
+      results: [
+        {
+          custom_id: "r1",
+          result: { id: "chatcmpl-1", system_fingerprint: "fp" },
+          error: null,
+        },
+      ],
+    });
+    const client = new OtariClient({
+      apiBase: "http://localhost:8000",
+      apiKey: "k",
+      fetch: mock.fetch,
+    });
+    const result = await client.retrieveBatchResults("batch_abc123", "openai");
+    expect(result.results[0].result?.system_fingerprint).toBe("fp");
   });
 
   it("retrieveBatchResults maps per-request items", async () => {
