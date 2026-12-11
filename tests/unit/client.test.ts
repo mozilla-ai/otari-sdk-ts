@@ -421,7 +421,8 @@ describe("OtariClient.message content blocks", () => {
       max_tokens: 64,
     })) as MessageResponse;
     expect(result.content[0].tools).toEqual([]);
-    expect(result.content[0].mcpServerName).toBe("s");
+    expect(result.content[0].type).toBe("mcp_tool_listing");
+    expect(result.content[0].id).toBe("l1");
     expect("tools" in result.content[1]).toBe(false);
   });
 });
