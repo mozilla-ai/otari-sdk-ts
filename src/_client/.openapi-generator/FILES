@@ -277,7 +277,6 @@ docs/Content13.md
 docs/Content14.md
 docs/Content15.md
 docs/Content16.md
-docs/Content17Inner.md
 docs/Content2.md
 docs/Content3.md
 docs/Content4.md
@@ -1356,7 +1355,6 @@ models/Content13.ts
 models/Content14.ts
 models/Content15.ts
 models/Content16.ts
-models/Content17Inner.ts
 models/Content2.ts
 models/Content3.ts
 models/Content4.ts
