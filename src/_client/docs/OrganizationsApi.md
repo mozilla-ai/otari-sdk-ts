@@ -19,6 +19,7 @@ All URIs are relative to *http://localhost*
 | [**organizationsListCallerPendingMemberships**](OrganizationsApi.md#organizationslistcallerpendingmemberships) | **GET** /api/v1/organizations/me/pending-memberships | List Caller Pending Memberships |
 | [**organizationsReissueActiveOrganizationMemberInvitation**](OrganizationsApi.md#organizationsreissueactiveorganizationmemberinvitation) | **POST** /api/v1/organizations/me/member-invitations/{invitation_id}/reissue | Reissue Active Organization Member Invitation |
 | [**organizationsRemoveActiveOrganizationMember**](OrganizationsApi.md#organizationsremoveactiveorganizationmember) | **DELETE** /api/v1/organizations/me/members/{organization_member_id} | Remove Active Organization Member |
+| [**organizationsRestoreActiveOrganizationMember**](OrganizationsApi.md#organizationsrestoreactiveorganizationmember) | **POST** /api/v1/organizations/me/members/{organization_member_id}/restore | Restore Active Organization Member |
 | [**organizationsRevokeActiveOrganizationMemberInvitation**](OrganizationsApi.md#organizationsrevokeactiveorganizationmemberinvitation) | **DELETE** /api/v1/organizations/me/member-invitations/{invitation_id} | Revoke Active Organization Member Invitation |
 | [**organizationsSetPrivateInference**](OrganizationsApi.md#organizationssetprivateinference) | **PUT** /api/v1/organizations/me/private-inference | Set Private Inference |
 | [**organizationsSwitchActiveOrganization**](OrganizationsApi.md#organizationsswitchactiveorganization) | **POST** /api/v1/organizations/me/switch | Switch Active Organization |
@@ -749,11 +750,11 @@ This endpoint does not need any parameter.
 
 ## organizationsListActiveOrganizationMembers
 
-> ActiveOrganizationMembersPublic organizationsListActiveOrganizationMembers(skip, limit, search)
+> ActiveOrganizationMembersPublic organizationsListActiveOrganizationMembers(skip, limit, search, ended)
 
 List Active Organization Members
 
-List the members of the caller\&#39;s active organization.  &#x60;&#x60;search&#x60;&#x60; narrows the page and the count together, so a caller offering these members as options can ask for the matches instead of filtering whatever page it happened to fetch.
+List the members of the caller\&#39;s active organization.  &#x60;&#x60;search&#x60;&#x60; narrows the page and the count together, so a caller offering these members as options can ask for the matches instead of filtering whatever page it happened to fetch.  The views are exclusive: no member is in two of them.
 
 ### Example
 
@@ -781,6 +782,8 @@ async function example() {
     limit: 56,
     // string | Narrow to members whose name or email contains this text, case-insensitively. (optional)
     search: search_example,
+    // 'invitation_declined' | 'invitation_revoked' | 'removed_by_admin' | List the memberships that ended this way instead of the current ones. Organization owners and admins only. (optional)
+    ended: ended_example,
   } satisfies OrganizationsListActiveOrganizationMembersRequest;
 
   try {
@@ -803,6 +806,7 @@ example().catch(console.error);
 | **skip** | `number` | Number of records to skip | [Optional] [Defaults to `0`] |
 | **limit** | `number` | Maximum number of records to return | [Optional] [Defaults to `100`] |
 | **search** | `string` | Narrow to members whose name or email contains this text, case-insensitively. | [Optional] [Defaults to `undefined`] |
+| **ended** | `invitation_declined`, `invitation_revoked`, `removed_by_admin` | List the memberships that ended this way instead of the current ones. Organization owners and admins only. | [Optional] [Defaults to `undefined`] [Enum: invitation_declined, invitation_revoked, removed_by_admin] |
 
 ### Return type
 
@@ -1109,6 +1113,80 @@ example().catch(console.error);
 ### Return type
 
 [**Message**](Message.md)
+
+### Authorization
+
+[XApiKeyAuth](../README.md#XApiKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | Successful Response |  -  |
+| **422** | Validation Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## organizationsRestoreActiveOrganizationMember
+
+> ActiveOrganizationMemberPublic organizationsRestoreActiveOrganizationMember(organizationMemberId)
+
+Restore Active Organization Member
+
+Restore a member an owner or admin removed. Organization owners and admins only.  Refused with 409 for an invited membership, whose holder accepts the invitation themselves, and for a membership that anything other than a removal by an owner or admin ended. A membership that has not ended is returned unchanged.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  OrganizationsApi,
+} from '';
+import type { OrganizationsRestoreActiveOrganizationMemberRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const config = new Configuration({ 
+    // To configure API key authorization: XApiKeyAuth
+    apiKey: "YOUR API KEY",
+    // To configure API key authorization: ApiKeyAuth
+    apiKey: "YOUR API KEY",
+  });
+  const api = new OrganizationsApi(config);
+
+  const body = {
+    // string
+    organizationMemberId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+  } satisfies OrganizationsRestoreActiveOrganizationMemberRequest;
+
+  try {
+    const data = await api.organizationsRestoreActiveOrganizationMember(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **organizationMemberId** | `string` |  | [Defaults to `undefined`] |
+
+### Return type
+
+[**ActiveOrganizationMemberPublic**](ActiveOrganizationMemberPublic.md)
 
 ### Authorization
 
@@ -1508,7 +1586,7 @@ example().catch(console.error);
 
 Update Active Organization Member
 
-Change a member\&#39;s role or status. Organization owners and admins only.  Setting &#x60;&#x60;status&#x60;&#x60; to &#x60;&#x60;active&#x60;&#x60; is refused with 409 for an invited membership, whose holder accepts the invitation themselves, and for a suspended membership unless an owner or admin removed it and its holder has not refused an offer since.
+Change a member\&#39;s role. Organization owners and admins only.
 
 ### Example
 

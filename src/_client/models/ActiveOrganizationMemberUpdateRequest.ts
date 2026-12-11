@@ -14,7 +14,14 @@
 
 import { mapValues } from '../runtime.js';
 /**
+ * What an owner or admin may change about a member.
  * 
+ * Not their status: a status is the result of an act, so each direction is its
+ * own request. Removal ends a membership, restoring brings one back, and the
+ * holder accepts their own invitation.
+ * 
+ * NOTE: Extra fields are refused rather than ignored, so a caller still sending a
+ * status is told rather than answered with a change that did not happen.
  * @export
  * @interface ActiveOrganizationMemberUpdateRequest
  */
@@ -25,12 +32,6 @@ export interface ActiveOrganizationMemberUpdateRequest {
      * @memberof ActiveOrganizationMemberUpdateRequest
      */
     role?: ActiveOrganizationMemberUpdateRequestRoleEnum | null;
-    /**
-     * 
-     * @type {ActiveOrganizationMemberUpdateRequestStatusEnum}
-     * @memberof ActiveOrganizationMemberUpdateRequest
-     */
-    status?: ActiveOrganizationMemberUpdateRequestStatusEnum | null;
 }
 
 
@@ -44,15 +45,6 @@ export const ActiveOrganizationMemberUpdateRequestRoleEnum = {
     Viewer: 'viewer'
 } as const;
 export type ActiveOrganizationMemberUpdateRequestRoleEnum = typeof ActiveOrganizationMemberUpdateRequestRoleEnum[keyof typeof ActiveOrganizationMemberUpdateRequestRoleEnum];
-
-/**
- * @export
- */
-export const ActiveOrganizationMemberUpdateRequestStatusEnum = {
-    Active: 'active',
-    Suspended: 'suspended'
-} as const;
-export type ActiveOrganizationMemberUpdateRequestStatusEnum = typeof ActiveOrganizationMemberUpdateRequestStatusEnum[keyof typeof ActiveOrganizationMemberUpdateRequestStatusEnum];
 
 
 /**
@@ -73,7 +65,6 @@ export function ActiveOrganizationMemberUpdateRequestFromJSONTyped(json: any, ig
     return {
         
         'role': json['role'] == null ? undefined : json['role'],
-        'status': json['status'] == null ? undefined : json['status'],
     };
 }
 
@@ -89,7 +80,6 @@ export function ActiveOrganizationMemberUpdateRequestToJSONTyped(value?: ActiveO
     return {
         
         'role': value['role'],
-        'status': value['status'],
     };
 }
 

@@ -161,6 +161,7 @@ export interface OrganizationsListActiveOrganizationMembersRequest {
     skip?: number;
     limit?: number;
     search?: string | null;
+    ended?: OrganizationsListActiveOrganizationMembersEndedEnum;
 }
 
 export interface OrganizationsListCallerOrganizationMembershipsRequest {
@@ -178,6 +179,10 @@ export interface OrganizationsReissueActiveOrganizationMemberInvitationRequest {
 }
 
 export interface OrganizationsRemoveActiveOrganizationMemberRequest {
+    organizationMemberId: string;
+}
+
+export interface OrganizationsRestoreActiveOrganizationMemberRequest {
     organizationMemberId: string;
 }
 
@@ -768,6 +773,10 @@ export class OrganizationsApi extends runtime.BaseAPI {
             queryParameters['search'] = requestParameters['search'];
         }
 
+        if (requestParameters['ended'] != null) {
+            queryParameters['ended'] = requestParameters['ended'];
+        }
+
         const headerParameters: runtime.HTTPHeaders = {};
 
         if (this.configuration && this.configuration.apiKey) {
@@ -790,7 +799,7 @@ export class OrganizationsApi extends runtime.BaseAPI {
     }
 
     /**
-     * List the members of the caller\'s active organization.  ``search`` narrows the page and the count together, so a caller offering these members as options can ask for the matches instead of filtering whatever page it happened to fetch.
+     * List the members of the caller\'s active organization.  ``search`` narrows the page and the count together, so a caller offering these members as options can ask for the matches instead of filtering whatever page it happened to fetch.  The views are exclusive: no member is in two of them.
      * List Active Organization Members
      */
     async organizationsListActiveOrganizationMembersRaw(requestParameters: OrganizationsListActiveOrganizationMembersRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ActiveOrganizationMembersPublic>> {
@@ -801,7 +810,7 @@ export class OrganizationsApi extends runtime.BaseAPI {
     }
 
     /**
-     * List the members of the caller\'s active organization.  ``search`` narrows the page and the count together, so a caller offering these members as options can ask for the matches instead of filtering whatever page it happened to fetch.
+     * List the members of the caller\'s active organization.  ``search`` narrows the page and the count together, so a caller offering these members as options can ask for the matches instead of filtering whatever page it happened to fetch.  The views are exclusive: no member is in two of them.
      * List Active Organization Members
      */
     async organizationsListActiveOrganizationMembers(requestParameters: OrganizationsListActiveOrganizationMembersRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ActiveOrganizationMembersPublic> {
@@ -1026,6 +1035,61 @@ export class OrganizationsApi extends runtime.BaseAPI {
      */
     async organizationsRemoveActiveOrganizationMember(requestParameters: OrganizationsRemoveActiveOrganizationMemberRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<Message> {
         const response = await this.organizationsRemoveActiveOrganizationMemberRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for organizationsRestoreActiveOrganizationMember without sending the request
+     */
+    async organizationsRestoreActiveOrganizationMemberRequestOpts(requestParameters: OrganizationsRestoreActiveOrganizationMemberRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['organizationMemberId'] == null) {
+            throw new runtime.RequiredError(
+                'organizationMemberId',
+                'Required parameter "organizationMemberId" was null or undefined when calling organizationsRestoreActiveOrganizationMember().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.apiKey) {
+            headerParameters["x-api-key"] = await this.configuration.apiKey("x-api-key"); // XApiKeyAuth authentication
+        }
+
+        if (this.configuration && this.configuration.apiKey) {
+            headerParameters["Otari-Key"] = await this.configuration.apiKey("Otari-Key"); // ApiKeyAuth authentication
+        }
+
+
+        let urlPath = `/api/v1/organizations/me/members/{organization_member_id}/restore`;
+        urlPath = urlPath.replace('{organization_member_id}', encodeURIComponent(String(requestParameters['organizationMemberId'])));
+
+        return {
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * Restore a member an owner or admin removed. Organization owners and admins only.  Refused with 409 for an invited membership, whose holder accepts the invitation themselves, and for a membership that anything other than a removal by an owner or admin ended. A membership that has not ended is returned unchanged.
+     * Restore Active Organization Member
+     */
+    async organizationsRestoreActiveOrganizationMemberRaw(requestParameters: OrganizationsRestoreActiveOrganizationMemberRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ActiveOrganizationMemberPublic>> {
+        const requestOptions = await this.organizationsRestoreActiveOrganizationMemberRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => ActiveOrganizationMemberPublicFromJSON(jsonValue));
+    }
+
+    /**
+     * Restore a member an owner or admin removed. Organization owners and admins only.  Refused with 409 for an invited membership, whose holder accepts the invitation themselves, and for a membership that anything other than a removal by an owner or admin ended. A membership that has not ended is returned unchanged.
+     * Restore Active Organization Member
+     */
+    async organizationsRestoreActiveOrganizationMember(requestParameters: OrganizationsRestoreActiveOrganizationMemberRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ActiveOrganizationMemberPublic> {
+        const response = await this.organizationsRestoreActiveOrganizationMemberRaw(requestParameters, initOverrides);
         return await response.value();
     }
 
@@ -1366,7 +1430,7 @@ export class OrganizationsApi extends runtime.BaseAPI {
     }
 
     /**
-     * Change a member\'s role or status. Organization owners and admins only.  Setting ``status`` to ``active`` is refused with 409 for an invited membership, whose holder accepts the invitation themselves, and for a suspended membership unless an owner or admin removed it and its holder has not refused an offer since.
+     * Change a member\'s role. Organization owners and admins only.
      * Update Active Organization Member
      */
     async organizationsUpdateActiveOrganizationMemberRaw(requestParameters: OrganizationsUpdateActiveOrganizationMemberRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ActiveOrganizationMemberPublic>> {
@@ -1377,7 +1441,7 @@ export class OrganizationsApi extends runtime.BaseAPI {
     }
 
     /**
-     * Change a member\'s role or status. Organization owners and admins only.  Setting ``status`` to ``active`` is refused with 409 for an invited membership, whose holder accepts the invitation themselves, and for a suspended membership unless an owner or admin removed it and its holder has not refused an offer since.
+     * Change a member\'s role. Organization owners and admins only.
      * Update Active Organization Member
      */
     async organizationsUpdateActiveOrganizationMember(requestParameters: OrganizationsUpdateActiveOrganizationMemberRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ActiveOrganizationMemberPublic> {
@@ -1441,3 +1505,13 @@ export class OrganizationsApi extends runtime.BaseAPI {
     }
 
 }
+
+/**
+ * @export
+ */
+export const OrganizationsListActiveOrganizationMembersEndedEnum = {
+    InvitationDeclined: 'invitation_declined',
+    InvitationRevoked: 'invitation_revoked',
+    RemovedByAdmin: 'removed_by_admin'
+} as const;
+export type OrganizationsListActiveOrganizationMembersEndedEnum = typeof OrganizationsListActiveOrganizationMembersEndedEnum[keyof typeof OrganizationsListActiveOrganizationMembersEndedEnum];
