@@ -1,7 +1,7 @@
 
 # InviteOrganizationMemberRequest
 
-Invite an address to the caller\'s organization, optionally into workspaces at once.  Field-for-field ``ActiveOrganizationMemberCreateRequest``\'s twin: the two requests ask for the same thing and differ only in what creating one produces (this lands ``invited`` and emails a link; that lands ``active`` immediately).
+Invite an address to the caller\'s organization, optionally into workspaces at once.
 
 ## Properties
 

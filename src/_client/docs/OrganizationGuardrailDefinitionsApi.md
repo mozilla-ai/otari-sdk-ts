@@ -320,7 +320,7 @@ example().catch(console.error);
 
 Update Organization Guardrail Definition
 
-Change a definition\&#39;s name, guardrail, build arguments, or enabled flag.  Organization owners and admins only. Omitted fields are left as they are. &#x60;&#x60;create_kwargs&#x60;&#x60; replaces the arguments whole when sent, an argument sent as &#x60;&#x60;***&#x60;&#x60; keeps the value stored under that name, and omitting the field entirely leaves the stored credentials untouched and unread.  The guardrail is rebuilt afterwards and the response reports the outcome in &#x60;&#x60;build_state&#x60;&#x60;, so repairing a credential shows the definition running again in the same response, and &#x60;&#x60;enabled: false&#x60;&#x60; stops it here rather than on the next refresh.
+Change a definition\&#39;s name, guardrail, build arguments, or enabled flag.  Organization owners and admins only. Omitted fields are left as they are. &#x60;&#x60;create_kwargs&#x60;&#x60; replaces the arguments whole when sent, an argument sent as &#x60;&#x60;***&#x60;&#x60; keeps the value stored under that name, and omitting the field entirely leaves the stored credentials untouched and unread. A &#x60;&#x60;***&#x60;&#x60; keeps a credential only while &#x60;&#x60;guardrail_name&#x60;&#x60; and every argument that is not a credential, but a top-level number or switch, stay as they were: an edit that changes any of them must type the credentials again, or it is a 400.  The guardrail is rebuilt afterwards and the response reports the outcome in &#x60;&#x60;build_state&#x60;&#x60;, so repairing a credential shows the definition running again in the same response, and &#x60;&#x60;enabled: false&#x60;&#x60; stops it here rather than on the next refresh.
 
 ### Example
 
