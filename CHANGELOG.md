@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.7.0](https://github.com/mozilla-ai/otari-sdk-ts/compare/otari-v0.6.0...otari-v0.7.0) (2026-12-11)
+
+
+### ⚠ BREAKING CHANGES
+
+* MessageResponse.content is now a list of plain objects keyed by the wire (snake_case) field names, and the Content17Inner model is removed.
+
+### Features
+
+* regenerate SDK client core from Otari OpenAPI spec ([2203957](https://github.com/mozilla-ai/otari-sdk-ts/commit/2203957daf1345dd36ff23ff764987d465763d2d))
+* regenerate SDK client core from Otari OpenAPI spec ([#66](https://github.com/mozilla-ai/otari-sdk-ts/issues/66)) ([acdd950](https://github.com/mozilla-ai/otari-sdk-ts/commit/acdd950d9e46baec182334289c3c5ed782d5b5ff))
+* regenerate SDK client core from Otari OpenAPI spec ([#67](https://github.com/mozilla-ai/otari-sdk-ts/issues/67)) ([7e94fc8](https://github.com/mozilla-ai/otari-sdk-ts/commit/7e94fc8b34d256313d9ab1aa9ac026d1cbd41086))
+
+
+### Bug Fixes
+
+* adapt the SDK shell to the regenerated client core ([#61](https://github.com/mozilla-ai/otari-sdk-ts/issues/61)) ([5b1d7a5](https://github.com/mozilla-ai/otari-sdk-ts/commit/5b1d7a5cf5f4cd77a22536d73550f610c9ba99dc))
+* assert message content blocks the same way under either client core ([#62](https://github.com/mozilla-ai/otari-sdk-ts/issues/62)) ([8dc835d](https://github.com/mozilla-ai/otari-sdk-ts/commit/8dc835d0f4df5eb9c04dbc634f625270cf9f8c66))
+* refuse to follow redirects ([5b5d0e0](https://github.com/mozilla-ai/otari-sdk-ts/commit/5b5d0e0f6bbb7cd13aeca7483d11baa9f0176187))
+* report a chat stream that ends before [DONE] as truncated ([#60](https://github.com/mozilla-ai/otari-sdk-ts/issues/60)) ([5f33ae4](https://github.com/mozilla-ai/otari-sdk-ts/commit/5f33ae4f3ff085444b88c305253e6af53135b9fa))
+
 ## [0.6.0](https://github.com/mozilla-ai/otari-sdk-ts/compare/otari-v0.5.0...otari-v0.6.0) (2026-09-25)
 
 
