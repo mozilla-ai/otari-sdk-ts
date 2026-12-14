@@ -27,10 +27,14 @@ npm install @mozilla-ai/otari
 
 ## Quickstart
 
-In your [hosted workspace](https://github.com/mozilla-ai/otari/blob/main/docs/quickstart.md), open **API keys**, create a key scoped to the models your app needs,
-and set `OTARI_AI_TOKEN` in your environment or secret store. Open [Models](https://github.com/mozilla-ai/otari/blob/main/docs/models.md), copy a model
-selector your key can use, and set `OTARI_MODEL` to that exact value. Set `OTARI_API_BASE`
-to your region's origin from [Authentication](#authentication).
+In your [hosted workspace](https://github.com/mozilla-ai/otari/blob/main/docs/quickstart.md), open **API keys** and create a key scoped to the models your app needs. Copy a selector your key can use from [Models](https://github.com/mozilla-ai/otari/blob/main/docs/models.md). In Bash or Zsh, run the first line, paste the key at the hidden prompt, and press Enter. Then set the selector.
+
+```sh
+read -rs OTARI_AI_TOKEN && export OTARI_AI_TOKEN
+export OTARI_MODEL='<selector copied from Models>'
+```
+
+For US workspaces, `OTARI_API_BASE` is optional and defaults to `https://api.otari.ai`. For EU workspaces, run `export OTARI_API_BASE=https://eu.api.otari.ai`.
 
 Save this as `quickstart.mjs`.
 
@@ -52,23 +56,25 @@ console.log(response.choices[0]?.message?.content);
 node quickstart.mjs
 ```
 
+For a local app on Node 24, fill in the placeholders from [.env.example](./.env.example), keep your `.env` out of git, and run `node --env-file=.env app.mjs` with your script’s filename.
+
 ## Authentication
 
-**Hosted.** Set `OTARI_AI_TOKEN` to the workspace key. The gateway cURL examples use `OTARI_API_KEY`. For hosted auth in this SDK, export `OTARI_AI_TOKEN`. The SDK sends it in
-`Authorization: Bearer <token>`. Use `https://api.otari.ai` for a US account (the default)
-or set `OTARI_API_BASE=https://eu.api.otari.ai` for an EU account. Keys belong to one region.
+**Hosted.** Set `OTARI_AI_TOKEN` to the workspace key. The SDK sends it as `Authorization: Bearer <token>`. Use `https://api.otari.ai` for US (default) or `https://eu.api.otari.ai` for EU. A key sent to the wrong hosted region raises an `OtariError` with `statusCode` 421 and a message naming the correct host.
 
-**Self-hosted.** Follow the [gateway setup guide](https://github.com/mozilla-ai/otari/blob/main/docs/self-hosted-quickstart.md). Unset `OTARI_AI_TOKEN`, set `OTARI_API_BASE` to your gateway origin
-(for example `http://localhost:8000`), and set `OTARI_API_KEY` to the app key.
-The SDK sends `Otari-Key: Bearer <key>`. In either mode, supply the origin alone.
-The SDK appends `/api/v1`. Constructor options are `platformToken`, `apiBase` and `apiKey`.
-An explicit `apiKey` selects self-hosted auth even when a platform token is present.
+**Self-hosted.** Run `unset OTARI_AI_TOKEN` and leave `platformToken` unset. Follow the [gateway setup guide](https://github.com/mozilla-ai/otari/blob/main/docs/self-hosted-quickstart.md) to set `OTARI_API_BASE` to your gateway origin (for example `http://localhost:8000`) and `OTARI_API_KEY` to the app key. Inference sends only `Otari-Key: Bearer <key>` for authentication. For `client.controlPlane`, supply the gateway admin key through `adminKey` or `OTARI_ADMIN_KEY`.
+
+With environment variables alone, `OTARI_AI_TOKEN` takes precedence over `OTARI_API_KEY` for inference. An explicit `apiKey` constructor option selects the app key for inference. In either mode, `apiBase` or `OTARI_API_BASE` can point to a custom origin, including your own proxy. Only point credentials at an origin you trust. Supply the origin alone and the SDK appends `/api/v1`. A redirect raises `RedirectError` before the SDK sends any request to the redirect target.
 
 ## Usage
 
 The examples below reuse the client from the quickstart. Model access and supported endpoints depend on your configured provider. Choose a compatible model for each operation.
 
-### Chat completions
+### Inference
+
+Choose a model that supports the request format and, for streaming requests, streaming output.
+
+#### Chat completions
 
 ```typescript
 const response = await client.completion({
@@ -78,7 +84,7 @@ const response = await client.completion({
 console.log(response.choices[0].message.content);
 ```
 
-### Streaming
+#### Streaming
 
 Pass `stream: true` to get an `AsyncIterable` of chunks, and iterate with `for await`:
 
@@ -102,7 +108,7 @@ early with `break` cancels the request silently; calling `stream.controller.abor
 ends the loop by throwing `reason` (an `AbortError` by default). See
 [Timeouts and cancellation](#timeouts-and-cancellation) for deadlines.
 
-### Responses API
+#### Responses API
 
 ```typescript
 const response = await client.response({
@@ -112,7 +118,7 @@ const response = await client.response({
 console.log(response);
 ```
 
-### Messages API
+#### Messages API
 
 The Anthropic-shaped `/messages` endpoint requires `max_tokens` and returns content blocks:
 
@@ -125,7 +131,121 @@ const message = await client.message({
 if ("content" in message) console.log(message.content);
 ```
 
-### Response metadata
+### Models and specialized endpoints
+
+List the models visible to your key and choose one that supports embedding, moderation, or reranking as needed.
+
+#### Embeddings
+
+```typescript
+const result = await client.embedding({
+  model: "openai:text-embedding-3-small",
+  input: "Hello world",
+});
+console.log(result.data[0].embedding);
+```
+
+#### Listing models
+
+```typescript
+const models = await client.listModels();
+for (const model of models) {
+  console.log(model.id);
+}
+```
+
+#### Moderation
+
+```typescript
+import { UnsupportedCapabilityError } from "@mozilla-ai/otari";
+
+try {
+  const result = await client.moderation({
+    model: "openai:omni-moderation-latest",
+    input: "I want to hurt someone",
+  });
+  if (result.results[0].flagged) {
+    throw new Error("unsafe input");
+  }
+} catch (err) {
+  if (err instanceof UnsupportedCapabilityError) {
+    // The selected provider doesn't offer moderation (e.g. Anthropic).
+    console.error(`${err.provider} does not support ${err.capability}`);
+  } else {
+    throw err;
+  }
+}
+```
+
+Pass `includeRaw: true` to request provider-specific details. In 0.74.0 the runtime exposes these as `providerRaw`.
+
+```typescript
+const result = await client.moderation({
+  model: "openai:omni-moderation-latest",
+  input: "...",
+  includeRaw: true,
+});
+const decision = result.results[0];
+if (decision && "providerRaw" in decision) console.log(decision.providerRaw);
+```
+
+#### Reranking
+
+Rerank documents by relevance to a query. Results carry the original `index` and a `relevanceScore`:
+
+```typescript
+const result = await client.rerank({
+  model: "cohere:rerank-v3.5",
+  query: "What is the capital of France?",
+  documents: ["Paris is the capital of France.", "Berlin is in Germany."],
+  top_n: 2,
+});
+for (const item of result.results ?? []) {
+  console.log(item.index, item.relevanceScore);
+}
+```
+
+### Batch operations
+
+Batch availability depends on the provider.
+
+Submit many requests as a single batch, poll for status, then fetch results:
+
+```typescript
+const batch = await client.createBatch({
+  model: "openai:gpt-4o-mini",
+  requests: [
+    {
+      custom_id: "r1",
+      body: { messages: [{ role: "user", content: "Hello!" }] },
+    },
+  ],
+});
+
+// The provider is returned on the batch and required for follow-up calls.
+const status = await client.retrieveBatch(batch.id, batch.provider);
+
+// List batches for a provider (optional pagination).
+const batches = await client.listBatches(batch.provider, { limit: 10 });
+
+// Fetch results only after the provider reports completion.
+if (typeof status === "object" && status && "status" in status && status.status === "completed") {
+  const { results } = await client.retrieveBatchResults(batch.id, batch.provider);
+  for (const entry of results) {
+    console.log(entry.custom_id, entry.result ?? entry.error);
+  }
+}
+
+// To stop an in-flight batch, call client.cancelBatch(batch.id, batch.provider).
+```
+
+`retrieveBatchResults` throws `BatchNotCompleteError` (HTTP 409) if the batch is not yet complete.
+
+### Reliability
+
+Response metadata and idempotent retries apply to the inference endpoints listed below. Deadlines also apply to control-plane calls.
+
+#### Response metadata
 
 **Available on main, unreleased in 0.74.0.**
 
@@ -194,111 +314,7 @@ caller on another origin gets `null` for `requestId`, `provider`, `model`,
 `attemptCount`, `fallback`, and `durationMs`. Inline `cost` comes from the
 response body and is unaffected.
 
-### Embeddings
-
-```typescript
-const result = await client.embedding({
-  model: "openai:text-embedding-3-small",
-  input: "Hello world",
-});
-console.log(result.data[0].embedding);
-```
-
-### Listing models
-
-```typescript
-const models = await client.listModels();
-for (const model of models) {
-  console.log(model.id);
-}
-```
-
-### Moderation
-
-```typescript
-import { UnsupportedCapabilityError } from "@mozilla-ai/otari";
-
-try {
-  const result = await client.moderation({
-    model: "openai:omni-moderation-latest",
-    input: "I want to hurt someone",
-  });
-  if (result.results[0].flagged) {
-    throw new Error("unsafe input");
-  }
-} catch (err) {
-  if (err instanceof UnsupportedCapabilityError) {
-    // The selected provider doesn't offer moderation (e.g. Anthropic).
-    console.error(`${err.provider} does not support ${err.capability}`);
-  } else {
-    throw err;
-  }
-}
-```
-
-Pass `includeRaw: true` to request provider-specific details. In 0.74.0 the runtime exposes these as `providerRaw`.
-
-```typescript
-const result = await client.moderation({
-  model: "openai:omni-moderation-latest",
-  input: "...",
-  includeRaw: true,
-});
-const decision = result.results[0];
-if (decision && "providerRaw" in decision) console.log(decision.providerRaw);
-```
-
-### Reranking
-
-Rerank documents by relevance to a query. Results carry the original `index` and a `relevanceScore`:
-
-```typescript
-const result = await client.rerank({
-  model: "cohere:rerank-v3.5",
-  query: "What is the capital of France?",
-  documents: ["Paris is the capital of France.", "Berlin is in Germany."],
-  top_n: 2,
-});
-for (const item of result.results ?? []) {
-  console.log(item.index, item.relevanceScore);
-}
-```
-
-### Batch operations
-
-Submit many requests as a single batch, poll for status, then fetch results:
-
-```typescript
-const batch = await client.createBatch({
-  model: "openai:gpt-4o-mini",
-  requests: [
-    {
-      custom_id: "r1",
-      body: { messages: [{ role: "user", content: "Hello!" }] },
-    },
-  ],
-});
-
-// The provider is returned on the batch and required for follow-up calls.
-const status = await client.retrieveBatch(batch.id, batch.provider);
-
-// List batches for a provider (optional pagination).
-const batches = await client.listBatches(batch.provider, { limit: 10 });
-
-// Fetch results only after the provider reports completion.
-if (typeof status === "object" && status && "status" in status && status.status === "completed") {
-  const { results } = await client.retrieveBatchResults(batch.id, batch.provider);
-  for (const entry of results) {
-    console.log(entry.custom_id, entry.result ?? entry.error);
-  }
-}
-
-// To stop an in-flight batch, call client.cancelBatch(batch.id, batch.provider).
-```
-
-`retrieveBatchResults` throws `BatchNotCompleteError` (HTTP 409) if the batch is not yet complete.
-
-### Timeouts and cancellation
+#### Timeouts and cancellation
 
 **Available on main, unreleased in 0.74.0.**
 
@@ -370,7 +386,7 @@ Guidance:
   connection setup, pass a custom `fetch` (for example one using an undici
   `Agent` with `connect: { timeout }`) as the `fetch` client option.
 
-### Idempotent retries
+#### Idempotent retries
 
 **Available on main, unreleased in 0.74.0.**
 
@@ -457,6 +473,8 @@ first, falling back to the HTTP status when the code is missing or not one it kn
 exposes `code` (the gateway code, when sent) and `requestId` (the `Otari-Request-ID` header, when
 sent) alongside `statusCode`.
 
+**Example (main only).**
+
 ```typescript
 import {
   AuthenticationError,
@@ -473,7 +491,7 @@ try {
   if (error instanceof BudgetExceededError) {
     console.error(`Budget (${error.budgetScope}) exceeded, retry after:`, error.retryAfter);
   } else if (error instanceof AuthenticationError) {
-    console.error("Check the credential and gateway region.");
+    console.error("Check the credential for this gateway.");
   } else if (error instanceof RateLimitError) {
     console.error("Rate limited, retry after:", error.retryAfter);
   } else {
@@ -482,7 +500,7 @@ try {
 }
 ```
 
-Known gateway codes:
+Gateway code mappings (main only):
 
 | Gateway code | Error Class | Description |
 |--------------|-------------|-------------|
@@ -501,14 +519,14 @@ Any other code falls back to the status table below, with `code` still set.
 | 401, 403 | `AuthenticationError` | Invalid or missing credentials (a 403 without a known code stays here) |
 | 402 | `InsufficientFundsError` | Budget or credits exhausted |
 | 404 | `ModelNotFoundError` | Model not found, or no provider key configured for the requested provider, check the workspace’s provider configuration. The exception's `message` contains the gateway's detail. |
-| 409 | `BatchNotCompleteError` | Batch results requested before the batch completed. With an `idempotencyKey` on `completion`, `response`, or `message`, a 409 is `IdempotencyInFlightError` instead (includes `retryAfter` in seconds) |
-| 422 (key reuse) | `IdempotencyKeyReusedError` | The `idempotencyKey` was already used for a different request (other 422s keep the generic `OtariError` with `code`) |
-| 424 | `ProviderSetupError` | Gateway setup is missing (the gateway uses 424 only for setup failures) |
+| 409 | `BatchNotCompleteError` | Batch results requested before the batch completed. On main, with an `idempotencyKey` on `completion`, `response`, or `message`, a 409 is `IdempotencyInFlightError` instead (includes `retryAfter` in seconds) |
+| 422 (main, key reuse) | `IdempotencyKeyReusedError` | The `idempotencyKey` was already used for a different request (other 422s keep the generic `OtariError` with `code`) |
+| 424 (main) | `ProviderSetupError` | Gateway setup is missing (the gateway uses 424 only for setup failures) |
 | 429 | `RateLimitError` | Rate limit exceeded (includes `retryAfter`) |
 | 502 | `UpstreamProviderError` | Upstream provider unreachable |
-| 504 | `GatewayTimeoutError` | Gateway timed out waiting for provider (an SDK-side timeout is a `RequestTimeoutError` instead; see [Timeouts and cancellation](#timeouts-and-cancellation)) |
-| none (network) | `ConnectionError` | No readable response; outcome unknown (see [Idempotent retries](#idempotent-retries)) |
-| none (local) | `InvalidRequestOptionsError` | Invalid `idempotencyKey`, or a key on a streaming call; nothing was sent |
+| 504 | `GatewayTimeoutError` | Gateway timed out waiting for provider (on main, an SDK-side timeout is a `RequestTimeoutError` instead; see [Timeouts and cancellation](#timeouts-and-cancellation)) |
+| none (main, network) | `ConnectionError` | No readable response; outcome unknown (see [Idempotent retries](#idempotent-retries)) |
+| none (main, local) | `InvalidRequestOptionsError` | Invalid `idempotencyKey`, or a key on a streaming call; nothing was sent |
 | 301, 302, 303, 307, 308 | `RedirectError` | Gateway answered with a redirect (includes `location`). The SDK never follows one, because the request carries credentials; set `apiBase` to the address the gateway answers on |
 
 ## Reference and contributing
