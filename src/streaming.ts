@@ -9,19 +9,31 @@
  *
  * The line/SSE decoding mirrors the official `openai` npm SDK's
  * implementation (`openai/src/core/streaming.ts`): a byte-accumulating
- * double-newline chunker (`iterSSEChunks`), a `LineDecoder` that splits on
+ * double-newline chunker (`SSEChunker`), a `LineDecoder` that splits on
  * `\n` / `\r` / `\r\n`, and an `SSEDecoder` that handles `event:` / `data:` /
  * `id:` fields, `:`-comment lines, and joins multi-line `data:` payloads.
- * Termination is the `data: [DONE]` sentinel.
  *
  * Per-endpoint yielded type (matches the Python reference):
  * - chat -> typed `ChatCompletionChunk` (via the generated `*FromJSON`)
  * - responses / messages -> the parsed JSON event object (their event streams
  *   have no single typed chunk model; callers get the raw parsed event).
+ *
+ * Terminal rules (see the gateway's `streaming.py` for the wire contract):
+ * - An error event (a top-level `error` object, `type: "error"`, or
+ *   `event: error`) throws a {@link StreamError} and nothing more is read, so a
+ *   trailing `[DONE]` cannot turn it into a success.
+ * - A stream ends cleanly on `data: [DONE]`, or at end of body once the kind's
+ *   terminal marker was seen: a chat choice `finish_reason`, a Responses
+ *   `response.completed` / `response.incomplete` / `response.failed` event, or
+ *   a Messages `message_stop` event. Responses and Messages stop reading right
+ *   after their terminal event.
+ * - End of body without either throws a truncation {@link StreamError}.
+ * - The body is cancelled on every exit path: completion, error, or the
+ *   consumer leaving the loop early.
  */
 
 import { type ChatCompletionChunk, ChatCompletionChunkFromJSON } from "./_client/index.js";
-
+import { StreamError } from "./errors.js";
 import { REQUEST_ID_HEADER } from "./responseMetadata.js";
 
 export type StreamKind = "chat" | "responses" | "messages";
@@ -33,13 +45,30 @@ export interface ServerSentEvent {
   raw: string[];
 }
 
+// Fixed messages: thrown text never includes raw stream payloads.
+const TRUNCATED_MESSAGE = "stream ended before completion; the response was truncated";
+const ERROR_EVENT_MESSAGE = "the gateway reported an error in the stream";
+const INVALID_JSON_MESSAGE = "stream event data was not valid JSON";
+const INVALID_SHAPE_MESSAGE = "stream event data was not a JSON object";
+const READ_FAILED_MESSAGE = "reading the stream failed";
+const TIMED_OUT_MESSAGE = "reading the stream timed out";
+const NO_BODY_MESSAGE = "the streaming response had no body";
+
+const ERROR_CODE_PATTERN = /^[a-z][a-z0-9_]{0,63}$/;
+
+const RESPONSES_TERMINAL_TYPES = new Set([
+  "response.completed",
+  "response.incomplete",
+  "response.failed",
+]);
+
 /**
  * Async iterable of parsed SSE chunks over a streaming `fetch` Response body.
  *
  * Mirrors openai's `Stream` class: it lazily consumes `response.body` exactly
- * once, stops on `[DONE]`, throws on a `{ error }` event payload, and exposes
- * an `AbortController` so callers that `break` out of the loop abort the
- * underlying request.
+ * once, applies the terminal rules described above, and exposes an
+ * `AbortController`. Calling `controller.abort()` stops the stream with an
+ * abort error; leaving the loop early (`break`) cancels the body silently.
  */
 export class Stream<Item> implements AsyncIterable<Item> {
   constructor(
@@ -56,59 +85,57 @@ export class Stream<Item> implements AsyncIterable<Item> {
   ): Stream<Item> {
     let consumed = false;
 
-    async function* iterator(): AsyncIterator<Item, undefined, undefined> {
+    async function* iterator(): AsyncGenerator<Item, void, undefined> {
       if (consumed) {
         throw new Error(
           "Cannot iterate over a consumed stream, make a new request to iterate again.",
         );
       }
       consumed = true;
-      let done = false;
-      let finished = false;
+
+      const body = response.body;
+      if (!body) {
+        controller.abort();
+        throw new StreamError({ message: NO_BODY_MESSAGE });
+      }
+
+      const reader = body.getReader();
+      const decoder = new SSEEventDecoder();
+      const terminal: TerminalState = { finished: false, stop: false };
+      let eof = false;
+      let completed = false;
+
       try {
-        for await (const sse of iterSSEMessages(response, controller)) {
-          if (done) continue;
+        while (!completed) {
+          const result = await readChunk(reader, controller.signal);
+          const events = result.done ? decoder.end() : decoder.push(result.value);
+          eof = result.done;
 
-          if (sse.data.startsWith("[DONE]")) {
-            done = true;
-            continue;
+          for (const sse of events) {
+            const step = interpretEvent(kind, sse, terminal);
+            if (step === SKIP) continue;
+            if (step === DONE) {
+              completed = true;
+              break;
+            }
+            yield step.value as Item;
+            if (terminal.stop) {
+              completed = true;
+              break;
+            }
           }
 
-          let data: unknown;
-          try {
-            data = JSON.parse(sse.data);
-          } catch (e) {
-            console.error("Could not parse SSE message into JSON:", sse.data);
-            console.error("From chunk:", sse.raw);
-            throw e;
+          if (eof && !completed) {
+            if (!terminal.finished) throw new StreamError({ message: TRUNCATED_MESSAGE });
+            completed = true;
           }
-
-          if (data && typeof data === "object" && "error" in data && data.error) {
-            throw new Error(
-              typeof (data as { error: unknown }).error === "string"
-                ? (data as { error: string }).error
-                : JSON.stringify((data as { error: unknown }).error),
-            );
-          }
-
-          if (kind === "chat" && hasFinishReason(data)) finished = true;
-
-          yield parseChunk(kind, data) as Item;
         }
-        if (!done && kind === "chat" && !finished) {
-          // The gateway always ends a chat stream with [DONE], even after an
-          // error. A clean close before it means the completion was cut off,
-          // unless a choice already reported a finish_reason (some
-          // OpenAI-compatible servers omit [DONE]).
-          throw new Error("Stream ended before the [DONE] sentinel; the completion was truncated");
-        }
-        done = true;
-      } catch (e) {
-        if (isAbortError(e)) return;
-        throw e;
       } finally {
-        // If the consumer `break`s, abort the ongoing request.
-        if (!done) controller.abort();
+        // Release the body on every exit path. Cancelling also settles a read
+        // still pending after an abort; failures here have nothing to report.
+        if (!eof) reader.cancel().catch(() => {});
+        // On an error or an early `break`, also abort the underlying request.
+        if (!completed) controller.abort();
       }
     }
 
@@ -120,21 +147,88 @@ export class Stream<Item> implements AsyncIterable<Item> {
   }
 }
 
-/**
- * Parse one decoded SSE `data` payload into the chunk type for `kind`.
- *
- * Chat yields a typed `ChatCompletionChunk` (via the generated `*FromJSON`);
- * responses/messages yield the parsed JSON object (no single typed model).
- */
-function parseChunk(kind: StreamKind, data: unknown): unknown {
-  if (kind === "chat") {
-    return ChatCompletionChunkFromJSON(data);
-  }
-  return data;
+/** Per-stream terminal bookkeeping. */
+interface TerminalState {
+  /** The kind's terminal marker was seen, so end of body is a clean ending. */
+  finished: boolean;
+  /** Stop reading right after yielding the current event. */
+  stop: boolean;
 }
 
-function hasFinishReason(data: unknown): boolean {
-  const choices = (data as { choices?: unknown } | null)?.choices;
+const SKIP = Symbol("skip");
+const DONE = Symbol("done");
+type Step = typeof SKIP | typeof DONE | { value: unknown };
+
+/**
+ * Turn one decoded SSE event into a step: skip it, end the stream, or yield a
+ * parsed chunk. Throws a {@link StreamError} for error events and unparseable
+ * data, without including the payload.
+ */
+function interpretEvent(kind: StreamKind, sse: ServerSentEvent, terminal: TerminalState): Step {
+  if (sse.event === "ping") return SKIP;
+  if (sse.data.startsWith("[DONE]")) return DONE;
+
+  const isErrorEvent = sse.event === "error";
+  if (!sse.data) {
+    if (isErrorEvent) throw new StreamError({ message: ERROR_EVENT_MESSAGE });
+    return SKIP;
+  }
+
+  let data: unknown;
+  try {
+    data = JSON.parse(sse.data);
+  } catch {
+    // The parser's own message quotes the payload, so it is not kept.
+    throw new StreamError({ message: isErrorEvent ? ERROR_EVENT_MESSAGE : INVALID_JSON_MESSAGE });
+  }
+  if (data === null || typeof data !== "object" || Array.isArray(data)) {
+    throw new StreamError({ message: isErrorEvent ? ERROR_EVENT_MESSAGE : INVALID_SHAPE_MESSAGE });
+  }
+  const event = data as Record<string, unknown>;
+
+  const failure = errorFromEvent(event, isErrorEvent);
+  if (failure) throw failure;
+
+  if (kind === "chat") {
+    if (hasFinishReason(event)) terminal.finished = true;
+    return { value: ChatCompletionChunkFromJSON(event) };
+  }
+  if (kind === "messages") {
+    if (event.type === "ping") return SKIP;
+    if (event.type === "message_stop") terminal.finished = terminal.stop = true;
+  } else if (typeof event.type === "string" && RESPONSES_TERMINAL_TYPES.has(event.type)) {
+    terminal.finished = terminal.stop = true;
+  }
+  return { value: event };
+}
+
+/**
+ * Build the error for an error event, or return null when `event` is not one.
+ *
+ * Recognizes a top-level `error` object (every kind), a top-level `error`
+ * string, and `type: "error"` with a top-level `message` (OpenAI-style
+ * Responses passthrough). Only the gateway's message and a valid code are kept.
+ */
+function errorFromEvent(event: Record<string, unknown>, isErrorEvent: boolean): StreamError | null {
+  const error = event.error;
+  if (error && typeof error === "object") {
+    const detail = error as Record<string, unknown>;
+    return streamError(detail.message, detail.code);
+  }
+  if (typeof error === "string" && error) return streamError(error, undefined);
+  if (event.type === "error" || isErrorEvent) return streamError(event.message, event.code);
+  return null;
+}
+
+function streamError(message: unknown, code: unknown): StreamError {
+  return new StreamError({
+    message: typeof message === "string" && message.trim() ? message : ERROR_EVENT_MESSAGE,
+    code: typeof code === "string" && ERROR_CODE_PATTERN.test(code) ? code : undefined,
+  });
+}
+
+function hasFinishReason(data: Record<string, unknown>): boolean {
+  const choices = data.choices;
   return (
     Array.isArray(choices) &&
     choices.some(
@@ -143,52 +237,94 @@ function hasFinishReason(data: unknown): boolean {
   );
 }
 
-function isAbortError(e: unknown): boolean {
-  return e instanceof Error && (e.name === "AbortError" || e.name === "TimeoutError");
+/**
+ * Read one chunk, racing the read against `signal`. An abort rejects with the
+ * signal's reason (an `AbortError` by default) even when the body ignores the
+ * signal; other failures become a {@link StreamError}.
+ */
+async function readChunk(
+  reader: ReadableStreamDefaultReader<Uint8Array>,
+  signal: AbortSignal,
+): Promise<ReadableStreamReadResult<Uint8Array>> {
+  let onAbort = () => {};
+  const aborted = new Promise<never>((_, reject) => {
+    onAbort = () => reject(abortReason(signal));
+  });
+  try {
+    if (signal.aborted) throw abortReason(signal);
+    signal.addEventListener("abort", onAbort, { once: true });
+    return await Promise.race([reader.read(), aborted]);
+  } catch (e) {
+    throw readError(e);
+  } finally {
+    signal.removeEventListener("abort", onAbort);
+  }
+}
+
+function abortReason(signal: AbortSignal): unknown {
+  return signal.reason instanceof Error
+    ? signal.reason
+    : new DOMException("The stream was aborted", "AbortError");
+}
+
+/**
+ * Classify a read failure: an `AbortError` is rethrown unchanged so a caller
+ * abort stays an abort; a `TimeoutError` and any transport failure become a
+ * {@link StreamError} carrying the original error.
+ */
+function readError(e: unknown): unknown {
+  const name = e instanceof Error ? e.name : undefined;
+  if (name === "AbortError") return e;
+  return new StreamError({
+    message: name === "TimeoutError" ? TIMED_OUT_MESSAGE : READ_FAILED_MESSAGE,
+    originalError: e instanceof Error ? e : undefined,
+  });
 }
 
 // ---------------------------------------------------------------------------
-// SSE decoding — mirrors openai/src/core/streaming.ts
+// SSE decoding: mirrors openai/src/core/streaming.ts
 // ---------------------------------------------------------------------------
 
-async function* iterSSEMessages(
-  response: Response,
-  controller: AbortController,
-): AsyncGenerator<ServerSentEvent, void, unknown> {
-  if (!response.body) {
-    controller.abort();
-    throw new Error("Attempted to iterate over a response with no body");
+/** Incremental bytes-to-events decoder: chunker, then line and SSE decoders. */
+class SSEEventDecoder {
+  private chunker = new SSEChunker();
+  private lineDecoder = new LineDecoder();
+  private sseDecoder = new SSEDecoder();
+
+  push(chunk: Uint8Array | ArrayBuffer | string): ServerSentEvent[] {
+    return this.decodeChunks(this.chunker.push(chunk));
   }
 
-  const sseDecoder = new SSEDecoder();
-  const lineDecoder = new LineDecoder();
-
-  const iter = readableStreamToAsyncIterable<Uint8Array>(response.body);
-  for await (const sseChunk of iterSSEChunks(iter)) {
-    for (const line of lineDecoder.decode(sseChunk)) {
-      const sse = sseDecoder.decode(line);
-      if (sse) yield sse;
+  /** Flush buffered input at end of body. */
+  end(): ServerSentEvent[] {
+    const events = this.decodeChunks(this.chunker.flush());
+    for (const line of this.lineDecoder.flush()) {
+      const sse = this.sseDecoder.decode(line);
+      if (sse) events.push(sse);
     }
+    return events;
   }
 
-  for (const line of lineDecoder.flush()) {
-    const sse = sseDecoder.decode(line);
-    if (sse) yield sse;
+  private decodeChunks(chunks: Uint8Array[]): ServerSentEvent[] {
+    const events: ServerSentEvent[] = [];
+    for (const chunk of chunks) {
+      for (const line of this.lineDecoder.decode(chunk)) {
+        const sse = this.sseDecoder.decode(line);
+        if (sse) events.push(sse);
+      }
+    }
+    return events;
   }
 }
 
 /**
- * Accumulate raw bytes and yield complete SSE chunks: emit on each
+ * Accumulate raw bytes and return complete SSE chunks: split on each
  * double-newline boundary. Mirrors openai's `iterSSEChunks`.
  */
-async function* iterSSEChunks(
-  iterator: AsyncIterableIterator<Uint8Array>,
-): AsyncGenerator<Uint8Array> {
-  let data = new Uint8Array();
+class SSEChunker {
+  private data = new Uint8Array();
 
-  for await (const chunk of iterator) {
-    if (chunk == null) continue;
-
+  push(chunk: Uint8Array | ArrayBuffer | string): Uint8Array[] {
     const binaryChunk =
       chunk instanceof ArrayBuffer
         ? new Uint8Array(chunk)
@@ -196,21 +332,26 @@ async function* iterSSEChunks(
           ? new TextEncoder().encode(chunk)
           : chunk;
 
-    const newData = new Uint8Array(data.length + binaryChunk.length);
-    newData.set(data);
-    newData.set(binaryChunk, data.length);
-    data = newData;
+    const newData = new Uint8Array(this.data.length + binaryChunk.length);
+    newData.set(this.data);
+    newData.set(binaryChunk, this.data.length);
+    this.data = newData;
 
-    let patternIndex = findDoubleNewlineIndex(data);
+    const chunks: Uint8Array[] = [];
+    let patternIndex = findDoubleNewlineIndex(this.data);
     while (patternIndex !== -1) {
-      yield data.slice(0, patternIndex);
-      data = data.slice(patternIndex);
-      patternIndex = findDoubleNewlineIndex(data);
+      chunks.push(this.data.slice(0, patternIndex));
+      this.data = this.data.slice(patternIndex);
+      patternIndex = findDoubleNewlineIndex(this.data);
     }
+    return chunks;
   }
 
-  if (data.length > 0) {
-    yield data;
+  flush(): Uint8Array[] {
+    if (this.data.length === 0) return [];
+    const rest = this.data;
+    this.data = new Uint8Array();
+    return [rest];
   }
 }
 
@@ -352,41 +493,6 @@ function partition(str: string, delimiter: string): [string, string, string] {
     return [str.substring(0, index), delimiter, str.substring(index + delimiter.length)];
   }
   return [str, "", ""];
-}
-
-/**
- * Adapt a web `ReadableStream` to an async iterable. Node 18+ streams are
- * already async-iterable, but we don't rely on that to stay portable.
- */
-function readableStreamToAsyncIterable<T>(
-  stream: ReadableStream<T> & { [Symbol.asyncIterator]?: () => AsyncIterator<T> },
-): AsyncIterableIterator<T> {
-  if (stream[Symbol.asyncIterator]) {
-    return stream[Symbol.asyncIterator]() as AsyncIterableIterator<T>;
-  }
-
-  const reader = stream.getReader();
-  return {
-    async next() {
-      try {
-        const result = await reader.read();
-        if (result?.done) reader.releaseLock();
-        return result;
-      } catch (e) {
-        reader.releaseLock();
-        throw e;
-      }
-    },
-    async return() {
-      const cancelPromise = reader.cancel();
-      reader.releaseLock();
-      await cancelPromise;
-      return { done: true, value: undefined };
-    },
-    [Symbol.asyncIterator]() {
-      return this;
-    },
-  };
 }
 
 // Suppress "unused" for the public type re-export used by the client.
