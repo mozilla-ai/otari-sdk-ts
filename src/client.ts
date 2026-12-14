@@ -46,7 +46,7 @@ import {
   type ModelObject,
   ModelsApi,
   ModerationRequestFromJSON,
-  type ModerationResponse,
+  ModerationResultFromJSON,
   ModerationsApi,
   RerankApi,
   RerankRequestFromJSON,
@@ -498,16 +498,19 @@ export class OtariClient {
     options?: RequestOptions,
   ): Promise<ModerationCreateResponse | ModerationResponseExt> {
     const { includeRaw, ...rest } = params;
-    const result = (await this.call(options, (init) =>
-      this.moderationsApi.moderationsCreateModeration(
+    const result = await this.callJson<ModerationResponseExt>(options, (init) =>
+      this.moderationsApi.moderationsCreateModerationRaw(
         {
           moderationRequest: ModerationRequestFromJSON(rest),
           includeRaw: includeRaw || undefined,
         },
         init,
       ),
-    )) as ModerationResponse;
-    return result as ModerationCreateResponse | ModerationResponseExt;
+    );
+    return {
+      ...result,
+      results: result.results.map((item) => ({ ...ModerationResultFromJSON(item), ...item })),
+    };
   }
 
   // -- Rerank ---------------------------------------------------------------
