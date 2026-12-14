@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.73.0](https://github.com/mozilla-ai/otari-sdk-ts/compare/otari-v0.8.0...otari-v0.73.0) (2026-12-14)
+
+
+### Continuous Integration
+
+* version the SDK with the Otari release it is generated from ([#74](https://github.com/mozilla-ai/otari-sdk-ts/issues/74)) ([9e449a7](https://github.com/mozilla-ai/otari-sdk-ts/commit/9e449a7edba1c0283d36e092de3d7a02d9cf85fb))
+
 ## [0.8.0](https://github.com/mozilla-ai/otari-sdk-ts/compare/otari-v0.7.0...otari-v0.8.0) (2026-12-14)
 
 
