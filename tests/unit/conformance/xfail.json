@@ -1,0 +1,6 @@
+{
+  "cancel.before_headers": {
+    "issue": "item 5 (deadlines/cancellation) will enable this: the SDK has no caller-owned deadline or abort before response headers yet",
+    "reason": "p0-pending"
+  }
+}
