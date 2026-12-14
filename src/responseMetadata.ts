@@ -5,6 +5,7 @@ export const ATTEMPT_COUNT_HEADER = "Otari-Attempt-Count";
 export const FALLBACK_HEADER = "Otari-Fallback";
 export const DEPLOYMENT_PAID_HEADER = "Otari-Deployment-Paid";
 export const RESPONSE_DURATION_MS_HEADER = "Otari-Response-Duration-Ms";
+export const IDEMPOTENT_REPLAYED_HEADER = "Otari-Idempotent-Replayed";
 
 /**
  * The cost the gateway reported inline for one call.
@@ -33,8 +34,8 @@ export type ResponseCost =
 /**
  * Per-call gateway metadata, read only from this call's HTTP response.
  *
- * Every field is null when its header is missing or malformed. Null means
- * absent, never zero or false.
+ * Every nullable field is null when its header is missing or malformed. Null
+ * means absent, never zero or false.
  */
 export interface ResponseMetadata {
   /** `Otari-Request-ID`. */
@@ -51,6 +52,14 @@ export interface ResponseMetadata {
   readonly fallback: boolean | null;
   /** `Otari-Deployment-Paid`. */
   readonly deploymentPaid: boolean | null;
+  /**
+   * True only when `Otari-Idempotent-Replayed` is `true` (any case): the gateway
+   * returned the stored result of an earlier request with the same
+   * `idempotencyKey`, without calling the provider or billing again. False
+   * otherwise, including when the gateway ignored the key because idempotency
+   * is disabled there. Streams are never replayed.
+   */
+  readonly idempotentReplayed: boolean;
   /** Inline cost. On a stream it stays `not_reported` until the terminal usage event. */
   readonly cost: ResponseCost;
 }
@@ -91,6 +100,7 @@ export function headerMetadata(headers: Headers): Omit<ResponseMetadata, "cost">
     durationMs: parseInteger(headers.get(RESPONSE_DURATION_MS_HEADER)),
     fallback: parseBoolean(headers.get(FALLBACK_HEADER)),
     deploymentPaid: parseBoolean(headers.get(DEPLOYMENT_PAID_HEADER)),
+    idempotentReplayed: headers.get(IDEMPOTENT_REPLAYED_HEADER)?.toLowerCase() === "true",
   };
 }
 

@@ -25,6 +25,7 @@ const PARSED_HEADERS = {
   fallback: true,
   deploymentPaid: false,
   durationMs: 153,
+  idempotentReplayed: false,
 };
 
 const ABSENT: ResponseMetadata = {
@@ -35,6 +36,7 @@ const ABSENT: ResponseMetadata = {
   fallback: null,
   deploymentPaid: null,
   durationMs: null,
+  idempotentReplayed: false,
   cost: { kind: "not_reported" },
 };
 

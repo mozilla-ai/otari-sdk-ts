@@ -228,6 +228,10 @@ const PHASE_DESCRIPTIONS: Record<RequestTimeoutPhase, string> = {
  * This is distinct from {@link GatewayTimeoutError}, which is the gateway's
  * HTTP 504 answer, and from a caller's own `AbortSignal`, whose `reason` is
  * thrown unchanged.
+ *
+ * The request may or may not have reached the gateway, so its outcome is
+ * unknown. With an `idempotencyKey`, resending the identical request with the
+ * same key is safe (see {@link ConnectionError}).
  */
 export class RequestTimeoutError extends OtariError {
   static override defaultMessage = "The request timed out";
@@ -247,4 +251,66 @@ export class RequestTimeoutError extends OtariError {
     this.phase = options.phase;
     this.timeoutMs = timeoutMs;
   }
+}
+
+/**
+ * Raised locally, before any request is sent, when a call's request options
+ * are invalid for that call: a malformed `idempotencyKey` (not 1 to 255
+ * printable ASCII characters, or with a leading or trailing space), or an
+ * `idempotencyKey` on a streaming call, where the gateway would silently ignore
+ * it. Nothing reached the gateway, so `statusCode` is unset.
+ */
+export class InvalidRequestOptionsError extends OtariError {
+  static override defaultMessage = "Invalid request options";
+}
+
+/**
+ * Raised when a request that sent an `Idempotency-Key` to chat completions,
+ * messages, or responses gets HTTP 409: the original request with that key is
+ * still running. Wait `retryAfter` seconds, then resend the identical request
+ * with the same key. The SDK never retries by itself.
+ */
+export class IdempotencyInFlightError extends OtariError {
+  static override defaultMessage = "A request with this Idempotency-Key is still in progress";
+
+  /**
+   * Seconds to wait before retrying, from the `Retry-After` header when it is
+   * a non-negative integer; otherwise undefined.
+   */
+  readonly retryAfter?: number;
+
+  constructor(options: OtariErrorOptions & { retryAfter?: number } = {}) {
+    super(options);
+    this.retryAfter = options.retryAfter;
+  }
+}
+
+/**
+ * Raised when a request that sent an `Idempotency-Key` gets HTTP 422 because
+ * the key was already used for a different request (different body or shaping
+ * headers). Use a new key for a new request.
+ *
+ * Detected from the gateway's fixed detail sentence ("already used for a
+ * different request"), since the gateway sends no dedicated code. If the
+ * gateway rewords it, the SDK falls back to the generic status mapping.
+ */
+export class IdempotencyKeyReusedError extends OtariError {
+  static override defaultMessage = "This Idempotency-Key was already used for a different request";
+}
+
+/**
+ * Raised when the request failed at the network level (connection refused or
+ * reset, DNS failure, socket closed before or while the response was read)
+ * without an HTTP response the SDK could read. The request may or may not have
+ * reached the gateway, so its outcome is unknown. `originalError` holds the
+ * platform error.
+ *
+ * With an `idempotencyKey`, resending the identical request with the same key
+ * is safe: the gateway replays the stored result instead of running it again.
+ * This is distinct from {@link GatewayTimeoutError} (the gateway's HTTP 504)
+ * and from {@link RequestTimeoutError} (an SDK or transport timeout, also
+ * outcome unknown).
+ */
+export class ConnectionError extends OtariError {
+  static override defaultMessage = "The connection to the gateway failed";
 }

@@ -29,14 +29,18 @@ export { SPEC_VERSION } from "./_client/specVersion.js";
 export { OtariClient } from "./client.js";
 export type { ControlPlaneRequestOptions } from "./controlPlane.js";
 export { ControlPlane } from "./controlPlane.js";
-export type { RequestOptions, Timeouts } from "./deadline.js";
+export type { InferenceRequestOptions, RequestOptions, Timeouts } from "./deadline.js";
 export type { OtariErrorOptions, RequestTimeoutPhase } from "./errors.js";
 export {
   AuthenticationError,
   BatchNotCompleteError,
   BudgetExceededError,
+  ConnectionError,
   GatewayTimeoutError,
+  IdempotencyInFlightError,
+  IdempotencyKeyReusedError,
   InsufficientFundsError,
+  InvalidRequestOptionsError,
   ModelNotFoundError,
   OtariError,
   PermissionDeniedError,

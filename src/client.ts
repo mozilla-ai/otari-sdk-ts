@@ -56,14 +56,15 @@ import { ControlPlane } from "./controlPlane.js";
 import {
   Deadline,
   headersTimeout,
+  type InferenceRequestOptions,
   NO_TIMEOUTS,
   type RequestOptions,
   type ResolvedTimeouts,
   resolveTimeouts,
   transportTimeout,
 } from "./deadline.js";
-import { OtariError, RequestTimeoutError } from "./errors.js";
-import { mapError, mapResponse } from "./mapError.js";
+import { InvalidRequestOptionsError, OtariError, RequestTimeoutError } from "./errors.js";
+import { type ErrorContext, mapConnectionError, mapError, mapResponse } from "./mapError.js";
 import { type OtariResponse, otariResponse } from "./responseMetadata.js";
 import { type ChatCompletionChunk, Stream, type StreamKind } from "./streaming.js";
 import { gatewayFetch } from "./transport.js";
@@ -98,6 +99,48 @@ type InferenceParams = { model: string; stream?: boolean } & Record<string, unkn
 type CompletionParams = InferenceParams & { messages: unknown[] };
 type ResponseParams = InferenceParams & { input: unknown };
 type MessageParams = CompletionParams & { max_tokens: number };
+
+const IDEMPOTENCY_KEY_HEADER = "Idempotency-Key";
+
+/** 1 to 255 printable ASCII characters (0x20 to 0x7E), as the gateway requires. */
+const IDEMPOTENCY_KEY_RE = /^[\x20-\x7e]{1,255}$/;
+
+/** A validated idempotency key and the error context for the call that sends it. */
+interface Idempotency {
+  key: string | undefined;
+  context: ErrorContext;
+}
+
+/**
+ * Validate `options.idempotencyKey` before any I/O. Throws
+ * {@link InvalidRequestOptionsError} for a malformed key, or for a key on a
+ * streaming call (the gateway would silently ignore it there).
+ */
+function idempotencyFor(
+  params: { stream?: boolean },
+  options: InferenceRequestOptions | undefined,
+): Idempotency {
+  const key = options?.idempotencyKey;
+  if (key === undefined) return { key: undefined, context: {} };
+  if (
+    typeof key !== "string" ||
+    !IDEMPOTENCY_KEY_RE.test(key) ||
+    key.startsWith(" ") ||
+    key.endsWith(" ")
+  ) {
+    throw new InvalidRequestOptionsError({
+      message:
+        "idempotencyKey must be 1 to 255 printable ASCII characters (0x20 to 0x7E) " +
+        "with no leading or trailing space",
+    });
+  }
+  if (params.stream) {
+    throw new InvalidRequestOptionsError({
+      message: "idempotencyKey is not supported for streaming requests",
+    });
+  }
+  return { key, context: { idempotencyKeySent: true } };
+}
 
 /**
  * Client for the otari gateway.
@@ -255,18 +298,18 @@ export class OtariClient {
   /** Create a chat completion (non-streaming). */
   async completion(
     params: CompletionParams & { stream?: false },
-    options?: RequestOptions,
+    options?: InferenceRequestOptions,
   ): Promise<ChatCompletion>;
 
   /** Create a chat completion (streaming). */
   async completion(
     params: CompletionParams & { stream: true },
-    options?: RequestOptions,
+    options?: InferenceRequestOptions,
   ): Promise<AsyncIterable<ChatCompletionChunk>>;
 
   async completion(
     params: CompletionParams,
-    options?: RequestOptions,
+    options?: InferenceRequestOptions,
   ): Promise<ChatCompletion | AsyncIterable<ChatCompletionChunk>> {
     const result = await this.completionWithMetadata(params, options);
     return result instanceof Stream ? result : result.data;
@@ -274,20 +317,21 @@ export class OtariClient {
 
   private completionWithMetadata(
     params: CompletionParams & { stream?: false },
-    options?: RequestOptions,
+    options?: InferenceRequestOptions,
   ): Promise<OtariResponse<ChatCompletion>>;
   private completionWithMetadata(
     params: CompletionParams & { stream: true },
-    options?: RequestOptions,
+    options?: InferenceRequestOptions,
   ): Promise<Stream<ChatCompletionChunk>>;
   private completionWithMetadata(
     params: CompletionParams,
-    options?: RequestOptions,
+    options?: InferenceRequestOptions,
   ): Promise<OtariResponse<ChatCompletion> | Stream<ChatCompletionChunk>>;
   private async completionWithMetadata(
     params: CompletionParams,
-    options?: RequestOptions,
+    options?: InferenceRequestOptions,
   ): Promise<OtariResponse<ChatCompletion> | Stream<ChatCompletionChunk>> {
+    const idempotency = idempotencyFor(params, options);
     if (params.stream) {
       return this.stream<ChatCompletionChunk>(
         "/chat/completions",
@@ -298,7 +342,12 @@ export class OtariClient {
     }
     // Preserve the request's OpenAI snake_case fields and decode the response
     // through the generated model so its fields are available in camelCase.
-    const { headers, body } = await this.postJson("/chat/completions", params, options);
+    const { headers, body } = await this.postJson(
+      "/chat/completions",
+      params,
+      options,
+      idempotency,
+    );
     return otariResponse(ChatCompletionFromJSON(body), headers, body);
   }
 
@@ -310,31 +359,32 @@ export class OtariClient {
    * When `stream: true` is set, returns an async iterable of raw SSE events.
    * Otherwise returns the parsed JSON response.
    */
-  async response(params: ResponseParams, options?: RequestOptions): Promise<unknown> {
+  async response(params: ResponseParams, options?: InferenceRequestOptions): Promise<unknown> {
     const result = await this.responseWithMetadata(params, options);
     return result instanceof Stream ? result : result.data;
   }
 
   private responseWithMetadata(
     params: ResponseParams & { stream?: false },
-    options?: RequestOptions,
+    options?: InferenceRequestOptions,
   ): Promise<OtariResponse<unknown>>;
   private responseWithMetadata(
     params: ResponseParams & { stream: true },
-    options?: RequestOptions,
+    options?: InferenceRequestOptions,
   ): Promise<Stream<unknown>>;
   private responseWithMetadata(
     params: ResponseParams,
-    options?: RequestOptions,
+    options?: InferenceRequestOptions,
   ): Promise<OtariResponse<unknown> | Stream<unknown>>;
   private async responseWithMetadata(
     params: ResponseParams,
-    options?: RequestOptions,
+    options?: InferenceRequestOptions,
   ): Promise<OtariResponse<unknown> | Stream<unknown>> {
+    const idempotency = idempotencyFor(params, options);
     if (params.stream) {
       return this.stream<unknown>("/responses", { ...params, stream: true }, "responses", options);
     }
-    const { headers, body } = await this.postJson("/responses", params, options);
+    const { headers, body } = await this.postJson("/responses", params, options, idempotency);
     return otariResponse(body, headers, body);
   }
 
@@ -348,7 +398,7 @@ export class OtariClient {
    */
   async message(
     params: MessageParams,
-    options?: RequestOptions,
+    options?: InferenceRequestOptions,
   ): Promise<MessageResponse | AsyncIterable<unknown>> {
     const result = await this.messageWithMetadata(params, options);
     return result instanceof Stream ? result : result.data;
@@ -356,30 +406,35 @@ export class OtariClient {
 
   private messageWithMetadata(
     params: MessageParams & { stream?: false },
-    options?: RequestOptions,
+    options?: InferenceRequestOptions,
   ): Promise<OtariResponse<MessageResponse>>;
   private messageWithMetadata(
     params: MessageParams & { stream: true },
-    options?: RequestOptions,
+    options?: InferenceRequestOptions,
   ): Promise<Stream<unknown>>;
   private messageWithMetadata(
     params: MessageParams,
-    options?: RequestOptions,
+    options?: InferenceRequestOptions,
   ): Promise<OtariResponse<MessageResponse> | Stream<unknown>>;
   private async messageWithMetadata(
     params: MessageParams,
-    options?: RequestOptions,
+    options?: InferenceRequestOptions,
   ): Promise<OtariResponse<MessageResponse> | Stream<unknown>> {
+    const idempotency = idempotencyFor(params, options);
     if (params.stream) {
       return this.stream<unknown>("/messages", { ...params, stream: true }, "messages", options);
     }
-    const { headers, body } = await this.call(options, async (init) => {
-      const { raw } = await this.messagesApi.messagesCreateMessageRaw(
-        { messagesRequest: MessagesRequestFromJSON(params) },
-        init,
-      );
-      return { headers: raw.headers, body: await raw.json() };
-    });
+    const { headers, body } = await this.call(
+      options,
+      async (init) => {
+        const { raw } = await this.messagesApi.messagesCreateMessageRaw(
+          { messagesRequest: MessagesRequestFromJSON(params), idempotencyKey: idempotency.key },
+          init,
+        );
+        return { headers: raw.headers, body: await raw.json() };
+      },
+      idempotency.context,
+    );
     return otariResponse(messageResponseFromJSON(body), headers, body);
   }
 
@@ -631,11 +686,13 @@ export class OtariClient {
    * signal) and must finish reading the body before it resolves, so the timer
    * covers the body too. Failures are classified in order: caller abort
    * (`signal.reason`), SDK timer ({@link RequestTimeoutError}), undici transport
-   * timeout, then the regular typed-error mapping.
+   * timeout, network failure ({@link ConnectionError}), then the regular
+   * typed-error mapping under `context`.
    */
   private async call<T>(
     options: RequestOptions | undefined,
     fn: (init: RequestInit | undefined) => Promise<T>,
+    context?: ErrorContext,
   ): Promise<T> {
     const timeouts = resolveTimeouts(this.timeouts, options?.timeout);
     const deadline = new Deadline(options?.signal, timeouts.total, "total");
@@ -643,7 +700,11 @@ export class OtariClient {
       deadline.throwIfAborted();
       return await fn(deadline.signal ? { signal: deadline.signal } : undefined);
     } catch (error) {
-      throw deadline.classify(error, "total") ?? (await mapError(error));
+      throw (
+        deadline.classify(error, "total") ??
+        mapConnectionError(error) ??
+        (await mapError(error, context))
+      );
     } finally {
       deadline.clear();
     }
@@ -731,16 +792,29 @@ export class OtariClient {
     });
   }
 
-  /** POST a JSON body and return the response headers and parsed JSON body. */
+  /**
+   * POST a JSON body and return the response headers and parsed JSON body.
+   * `idempotency.key`, when set, travels only as the `Idempotency-Key` header.
+   */
   private postJson(
     path: string,
     json: Record<string, unknown>,
     options: RequestOptions | undefined,
+    idempotency: Idempotency,
   ): Promise<{ headers: Headers; body: Record<string, unknown> }> {
-    return this.post(path, { json }, options, async (response) => ({
-      headers: response.headers,
-      body: (await response.json()) as Record<string, unknown>,
-    }));
+    return this.post(
+      path,
+      { json },
+      options,
+      async (response) => ({
+        headers: response.headers,
+        body: (await response.json()) as Record<string, unknown>,
+      }),
+      {
+        headers: idempotency.key === undefined ? {} : { [IDEMPOTENCY_KEY_HEADER]: idempotency.key },
+        context: idempotency.context,
+      },
+    );
   }
 
   /**
@@ -759,9 +833,10 @@ export class OtariClient {
     body: { json: Record<string, unknown> } | { form: FormData },
     options: RequestOptions | undefined,
     read: (response: Response) => Promise<T>,
+    extra: { headers?: Record<string, string>; context?: ErrorContext } = {},
   ): Promise<T> {
     const url = `${this.baseURL}${path}`;
-    const headers: Record<string, string> = { ...this.defaultHeaders };
+    const headers: Record<string, string> = { ...this.defaultHeaders, ...extra.headers };
     let payload: BodyInit;
     if ("json" in body) {
       headers["Content-Type"] = "application/json";
@@ -770,18 +845,22 @@ export class OtariClient {
       payload = body.form;
     }
 
-    return this.call(options, async (init) => {
-      const response = await this.fetchApi(url, {
-        method: "POST",
-        headers,
-        body: payload,
-        ...init,
-      });
-      if (!response.ok) {
-        throw await mapResponse(response);
-      }
-      return read(response);
-    });
+    return this.call(
+      options,
+      async (init) => {
+        const response = await this.fetchApi(url, {
+          method: "POST",
+          headers,
+          body: payload,
+          ...init,
+        });
+        if (!response.ok) {
+          throw await mapResponse(response, undefined, extra.context);
+        }
+        return read(response);
+      },
+      extra.context,
+    );
   }
 }
 

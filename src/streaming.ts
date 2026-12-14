@@ -123,6 +123,7 @@ export class Stream<Item> implements AsyncIterable<Item> {
       durationMs: null,
       fallback: null,
       deploymentPaid: null,
+      idempotentReplayed: false,
       cost: COST_NOT_REPORTED,
     };
   }

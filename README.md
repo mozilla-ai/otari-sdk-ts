@@ -186,9 +186,10 @@ the client keeps no "last response" state, so parallel calls never share it.
 | `durationMs` | `Otari-Response-Duration-Ms` (for a stream, the time until it opened) | `number \| null` |
 | `fallback` | `Otari-Fallback` | `boolean \| null` |
 | `deploymentPaid` | `Otari-Deployment-Paid` | `boolean \| null` |
+| `idempotentReplayed` | `Otari-Idempotent-Replayed` (true only for `true`, any case; see [Idempotent retries](#idempotent-retries)) | `boolean` |
 | `cost` | inline `usage.cost_usd`, `usage.pricing_source`, `usage.tool_cost_usd` | `ResponseCost` |
 
-A field is `null` when its header is missing or malformed. Absent is not zero:
+A nullable field is `null` when its header is missing or malformed. Absent is not zero:
 a `null` `attemptCount` or `fallback` means the gateway did not say, not `0` or
 `false`. The top-level `requestId` on the result is kept and equals
 `metadata.requestId`.
@@ -377,6 +378,7 @@ It stays linked to a stream for the stream's whole lifetime.
 | `stream.controller.abort(reason)` | `reason`, unchanged (an `AbortError` by default) |
 | Leaving a `for await` loop early (`break`, `return`) | nothing: the request is cancelled silently |
 | A gateway HTTP 504 | `GatewayTimeoutError`, unchanged; never a `RequestTimeoutError` |
+| A network failure with no readable response (connection refused or reset, DNS failure, socket closed mid-response) | `ConnectionError`, with the platform error as `originalError` |
 
 An SDK timer or abort that fires mid-stream always throws from the loop; it never
 looks like a normal end.
@@ -392,6 +394,81 @@ Guidance:
 - There is no connect timeout knob: `fetch` exposes no hook for it. To bound
   connection setup, pass a custom `fetch` (for example one using an undici
   `Agent` with `connect: { timeout }`) as the `fetch` client option.
+
+### Idempotent retries
+
+A buffered call can fail without telling you whether the gateway ran it: the
+connection drops after the request was sent, or a timeout fires while the
+provider is still answering. To retry such a call without running and billing it
+twice, opt in with an idempotency key. The gateway stores the first successful
+result under the key and returns it again for a retry of the same request.
+
+```typescript
+import { randomUUID } from "node:crypto";
+import {
+  ConnectionError,
+  IdempotencyInFlightError,
+  RequestTimeoutError,
+} from "@mozilla-ai/otari";
+
+const params = {
+  model: "openai:gpt-4o-mini",
+  messages: [{ role: "user", content: "Hello!" }],
+};
+const idempotencyKey = randomUUID(); // one key per logical request
+
+for (let attempt = 1; ; attempt++) {
+  try {
+    const { data, metadata } = await client.withResponseMetadata.completion(params, {
+      idempotencyKey,
+      timeout: 60_000,
+    });
+    console.log(metadata.idempotentReplayed, data.id);
+    break;
+  } catch (error) {
+    const unknownOutcome =
+      error instanceof ConnectionError || error instanceof RequestTimeoutError;
+    const inFlight = error instanceof IdempotencyInFlightError;
+    if (attempt >= 5 || !(unknownOutcome || inFlight)) throw error;
+    const waitSeconds = inFlight ? (error.retryAfter ?? 1) : 2 ** attempt;
+    await new Promise((resolve) => setTimeout(resolve, waitSeconds * 1000));
+  }
+}
+```
+
+- **Opt-in, caller-owned.** Pass `idempotencyKey` in the per-call options of
+  `completion`, `response`, or `message` (or their `withResponseMetadata`
+  variants). The SDK never generates a key and never sets one by default. It
+  travels only as the `Idempotency-Key` header, never in the body. A key must be
+  1 to 255 printable ASCII characters with no leading or trailing space; an
+  invalid key throws `InvalidRequestOptionsError` before anything is sent.
+- **Buffered calls only.** A key on a streaming call (`stream: true`) throws
+  `InvalidRequestOptionsError` before anything is sent, because the gateway
+  ignores the key on streams. Other methods (embeddings, moderation, batches,
+  control plane, MCP) do not take a key.
+- **No automatic retries.** The SDK never retries by itself, on a transport
+  error, a timeout, 409, 429, or 5xx. You decide when to retry, as above.
+- **Retry with the same request and the same key.** "Same request" means the
+  same params and the same shaping headers (such as `Otari-Tags` or
+  `Otari-Router` in `defaultHeaders`). Retry on `ConnectionError` or
+  `RequestTimeoutError` (outcome unknown), and on `IdempotencyInFlightError`
+  (HTTP 409: the original is still running) after `retryAfter` seconds. Do not
+  switch keys until the original has settled: a new key runs and bills again.
+- **Replay visibility.** `metadata.idempotentReplayed` is `true` when the
+  gateway returned the stored result instead of running the request. A replay
+  carries the original `requestId` and body, and is not billed again.
+- **Key reuse.** Sending a key with a different request throws
+  `IdempotencyKeyReusedError` (HTTP 422). Use a new key for a new request. The
+  SDK recognizes this from the gateway's fixed message; if a future gateway
+  rewords it, you get the generic `OtariError` for a 422 instead.
+- **Scope.** Keys are scoped per API key: two API keys never share a key.
+- **Do not overpromise.** A gateway with idempotency disabled
+  (`idempotency_retention_sec=0`, or no secret key configured) silently ignores
+  the header. Then `idempotentReplayed` stays `false`, and a retry can run and
+  bill twice. A retry also runs again when the stored result has expired
+  (24 hours by default), was too large to store, or the gateway failed before
+  storing it. Only a successful result is stored, so a retry after a gateway
+  error runs fresh.
 
 ### Error handling
 
@@ -444,11 +521,14 @@ Any other code falls back to the status table below, with `code` still set.
 | 401, 403 | `AuthenticationError` | Invalid or missing credentials (a 403 without a known code stays here) |
 | 402 | `InsufficientFundsError` | Budget or credits exhausted |
 | 404 | `ModelNotFoundError` | Model not found, or no provider key configured for the requested provider, add one at [otari.ai/organization-settings/provider-keys](https://otari.ai/organization-settings/provider-keys). The exception's `message` contains the gateway's detail. |
-| 409 | `BatchNotCompleteError` | Batch results requested before the batch completed |
+| 409 | `BatchNotCompleteError` | Batch results requested before the batch completed. With an `idempotencyKey` on `completion`, `response`, or `message`, a 409 is `IdempotencyInFlightError` instead (includes `retryAfter` in seconds) |
+| 422 (key reuse) | `IdempotencyKeyReusedError` | The `idempotencyKey` was already used for a different request (other 422s keep the generic `OtariError` with `code`) |
 | 424 | `ProviderSetupError` | Gateway setup is missing (the gateway uses 424 only for setup failures) |
 | 429 | `RateLimitError` | Rate limit exceeded (includes `retryAfter`) |
 | 502 | `UpstreamProviderError` | Upstream provider unreachable |
 | 504 | `GatewayTimeoutError` | Gateway timed out waiting for provider (an SDK-side timeout is a `RequestTimeoutError` instead; see [Timeouts and cancellation](#timeouts-and-cancellation)) |
+| none (network) | `ConnectionError` | No readable response; outcome unknown (see [Idempotent retries](#idempotent-retries)) |
+| none (local) | `InvalidRequestOptionsError` | Invalid `idempotencyKey`, or a key on a streaming call; nothing was sent |
 | 301, 302, 303, 307, 308 | `RedirectError` | Gateway answered with a redirect (includes `location`). The SDK never follows one, because the request carries credentials; set `apiBase` to the address the gateway answers on |
 
 ## Development
