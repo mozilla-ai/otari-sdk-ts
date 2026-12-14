@@ -34,7 +34,7 @@ read -rs OTARI_AI_TOKEN && export OTARI_AI_TOKEN
 export OTARI_MODEL='<selector copied from Models>'
 ```
 
-For US workspaces, `OTARI_API_BASE` is optional and defaults to `https://api.otari.ai`. For EU workspaces, run `export OTARI_API_BASE=https://eu.api.otari.ai`.
+For US workspaces, `OTARI_API_BASE` must be unset or set to `https://api.otari.ai`. Run `unset OTARI_API_BASE` to clear any previous gateway origin before using your hosted token. For EU workspaces, run `export OTARI_API_BASE=https://eu.api.otari.ai`.
 
 Save this as `quickstart.mjs`.
 
@@ -56,15 +56,32 @@ console.log(response.choices[0]?.message?.content);
 node quickstart.mjs
 ```
 
-For a local app on Node 24, fill in the placeholders from [.env.example](./.env.example), keep your `.env` out of git, and run `node --env-file=.env app.mjs` with your script’s filename.
+For a local app on Node 24, copy [.env.example](./.env.example) to `.env`, fill in the placeholders, keep your `.env` out of git, and run `node --env-file=.env app.mjs` with your script’s filename. Variables already exported in your shell take precedence over values loaded by `node --env-file`.
 
 ## Authentication
 
 **Hosted.** Set `OTARI_AI_TOKEN` to the workspace key. The SDK sends it as `Authorization: Bearer <token>`. Use `https://api.otari.ai` for US (default) or `https://eu.api.otari.ai` for EU. A key sent to the wrong hosted region raises an `OtariError` with `statusCode` 421 and a message naming the correct host.
 
-**Self-hosted.** Run `unset OTARI_AI_TOKEN` and leave `platformToken` unset. Follow the [gateway setup guide](https://github.com/mozilla-ai/otari/blob/main/docs/self-hosted-quickstart.md) to set `OTARI_API_BASE` to your gateway origin (for example `http://localhost:8000`) and `OTARI_API_KEY` to the app key. Inference sends only `Otari-Key: Bearer <key>` for authentication. For `client.controlPlane`, supply the gateway admin key through `adminKey` or `OTARI_ADMIN_KEY`.
+**Self-hosted.** Run `unset OTARI_AI_TOKEN` and leave `platformToken` unset. Follow the [gateway setup guide](https://github.com/mozilla-ai/otari/blob/main/docs/self-hosted-quickstart.md) to set `OTARI_API_BASE` to your gateway origin (for example `http://localhost:8000`) and `OTARI_API_KEY` to the app key. Set `OTARI_MODEL` to a selector listed by your gateway through `GET /api/v1/models` or `client.listModels()`. Inference sends only `Otari-Key: Bearer <key>` for authentication. For `client.controlPlane`, supply the gateway admin key through `adminKey` or `OTARI_ADMIN_KEY`.
 
 With environment variables alone, `OTARI_AI_TOKEN` takes precedence over `OTARI_API_KEY` for inference. An explicit `apiKey` constructor option selects the app key for inference. In either mode, `apiBase` or `OTARI_API_BASE` can point to a custom origin, including your own proxy. Only point credentials at an origin you trust. Supply the origin alone and the SDK appends `/api/v1`. A redirect raises `RedirectError` before the SDK sends any request to the redirect target.
+
+You can also configure either client in code.
+
+```typescript
+import { OtariClient } from "@mozilla-ai/otari";
+
+const hosted = new OtariClient({
+  platformToken: process.env.OTARI_AI_TOKEN,
+  apiBase: "https://api.otari.ai", // Optional US origin. Use https://eu.api.otari.ai for EU.
+});
+
+const selfHosted = new OtariClient({
+  apiBase: process.env.OTARI_API_BASE,
+  apiKey: process.env.OTARI_API_KEY,
+  adminKey: process.env.OTARI_ADMIN_KEY, // Used by controlPlane.
+});
+```
 
 ## Usage
 
@@ -188,6 +205,8 @@ const result = await client.moderation({
 const decision = result.results[0];
 if (decision && "providerRaw" in decision) console.log(decision.providerRaw);
 ```
+
+**Main only.** Moderation results also expose `provider_raw` and the other snake_case fields.
 
 #### Reranking
 
@@ -337,6 +356,11 @@ disables it); `timeout: null` disables every timer for that call. Zero, negative
 `NaN`, or infinite durations throw a `RangeError`.
 
 ```typescript
+import { OtariClient } from "@mozilla-ai/otari";
+
+const model = process.env.OTARI_MODEL;
+if (!model) throw new Error("Set OTARI_MODEL to a selector from your gateway.");
+
 const client = new OtariClient({
   timeout: { total: 60_000, headers: 30_000, idle: 60_000 },
 });
@@ -520,6 +544,7 @@ Any other code falls back to the status table below, with `code` still set.
 | 402 | `InsufficientFundsError` | Budget or credits exhausted |
 | 404 | `ModelNotFoundError` | Model not found, or no provider key configured for the requested provider, check the workspace’s provider configuration. The exception's `message` contains the gateway's detail. |
 | 409 | `BatchNotCompleteError` | Batch results requested before the batch completed. On main, with an `idempotencyKey` on `completion`, `response`, or `message`, a 409 is `IdempotencyInFlightError` instead (includes `retryAfter` in seconds) |
+| 421 | `OtariError` | The key was sent to the wrong hosted region. The message names the correct host. |
 | 422 (main, key reuse) | `IdempotencyKeyReusedError` | The `idempotencyKey` was already used for a different request (other 422s keep the generic `OtariError` with `code`) |
 | 424 (main) | `ProviderSetupError` | Gateway setup is missing (the gateway uses 424 only for setup failures) |
 | 429 | `RateLimitError` | Rate limit exceeded (includes `retryAfter`) |
