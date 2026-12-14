@@ -11,6 +11,10 @@ export interface OtariErrorOptions {
   statusCode?: number;
   originalError?: Error;
   providerName?: string;
+  /** Stable machine-readable gateway error code (e.g. `"budget_exceeded"`), when sent. */
+  code?: string;
+  /** Gateway request ID from the `Otari-Request-ID` header, when sent. */
+  requestId?: string;
 }
 
 export class OtariError extends Error {
@@ -19,6 +23,10 @@ export class OtariError extends Error {
   readonly statusCode?: number;
   readonly originalError?: Error;
   readonly providerName?: string;
+  /** Stable machine-readable gateway error code (e.g. `"budget_exceeded"`), when sent. */
+  readonly code?: string;
+  /** Gateway request ID from the `Otari-Request-ID` header, when sent. */
+  readonly requestId?: string;
 
   constructor(options: OtariErrorOptions = {}) {
     const message = options.message ?? (new.target as typeof OtariError).defaultMessage;
@@ -27,6 +35,8 @@ export class OtariError extends Error {
     this.statusCode = options.statusCode;
     this.originalError = options.originalError;
     this.providerName = options.providerName;
+    this.code = options.code;
+    this.requestId = options.requestId;
   }
 
   override toString(): string {
@@ -37,9 +47,61 @@ export class OtariError extends Error {
   }
 }
 
-/** Raised when authentication with the gateway fails (HTTP 401, 403). */
+/**
+ * Raised when authentication with the gateway fails (HTTP 401, or a 403 that
+ * carries no recognized gateway error code).
+ */
 export class AuthenticationError extends OtariError {
   static override defaultMessage = "Authentication failed";
+}
+
+/**
+ * Raised when the gateway refuses an authenticated request by policy (for
+ * example a model that is not allowed, a blocked user, or a guardrail
+ * violation). Identified by the gateway error code, not by status alone; a 403
+ * without a recognized code stays an {@link AuthenticationError}.
+ */
+export class PermissionDeniedError extends OtariError {
+  static override defaultMessage = "Permission denied";
+}
+
+/** Raised when a budget (key, user, team, or end user) blocks the request. */
+export class BudgetExceededError extends PermissionDeniedError {
+  static override defaultMessage = "Budget exceeded";
+
+  /** Which budget blocked the request, from the `Otari-Budget-Scope` header. */
+  readonly budgetScope?: string;
+  /** Value of the Retry-After header, when the server provides one. */
+  readonly retryAfter?: string;
+  /** End user named in the response body (`end_user`), when present. */
+  readonly endUser?: string;
+  /** Value of the `Otari-End-User-Budget` header, when present. */
+  readonly endUserBudget?: string;
+
+  constructor(
+    options: OtariErrorOptions & {
+      budgetScope?: string;
+      retryAfter?: string;
+      endUser?: string;
+      endUserBudget?: string;
+    } = {},
+  ) {
+    super(options);
+    this.budgetScope = options.budgetScope;
+    this.retryAfter = options.retryAfter;
+    this.endUser = options.endUser;
+    this.endUserBudget = options.endUserBudget;
+  }
+}
+
+/**
+ * Raised when the gateway is missing setup an operator must fix (an
+ * unconfigured provider, rejected provider credentials, or an unconfigured
+ * guardrail). Not retryable. The gateway uses HTTP 424 only for setup
+ * failures, so a 424 without a recognized code maps here too.
+ */
+export class ProviderSetupError extends OtariError {
+  static override defaultMessage = "Provider setup required";
 }
 
 /**
