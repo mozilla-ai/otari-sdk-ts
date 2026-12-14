@@ -72,19 +72,16 @@ import type {
   TranscriptionResult,
 } from "./types.js";
 
-const GATEWAY_HEADER_NAME = "Otari-Key";
+const API_KEY_HEADER_NAME = "Otari-Key";
 const DEFAULT_PLATFORM_API_BASE = "https://api.otari.ai";
 
 /** The gateway's canonical API prefix, owned here for the hand-written requests. */
 const API_ROOT = "/api/v1";
 
-const ENV_API_BASE = "GATEWAY_API_BASE";
-const ENV_API_KEY = "GATEWAY_API_KEY";
-const ENV_ADMIN_KEY = "GATEWAY_ADMIN_KEY";
-// Canonical platform-token env var, plus a legacy alias kept for back-compat.
-// Matches the gateway server's own alias chain (OTARI_AI_TOKEN preferred).
+const ENV_API_BASE = "OTARI_API_BASE";
+const ENV_API_KEY = "OTARI_API_KEY";
+const ENV_ADMIN_KEY = "OTARI_ADMIN_KEY";
 const ENV_PLATFORM_TOKEN = "OTARI_AI_TOKEN";
-const ENV_PLATFORM_TOKEN_LEGACY = "GATEWAY_PLATFORM_TOKEN";
 
 /**
  * Client for the otari gateway.
@@ -95,7 +92,7 @@ const ENV_PLATFORM_TOKEN_LEGACY = "GATEWAY_PLATFORM_TOKEN";
  * - **Platform mode**: a Bearer token in the standard `Authorization` header
  *   (activated by `platformToken` / `OTARI_AI_TOKEN`).
  * - **Non-platform mode**: an API key in the custom `Otari-Key` header
- *   (`apiKey` / `GATEWAY_API_KEY`).
+ *   (`apiKey` / `OTARI_API_KEY`).
  *
  * In both modes, gateway errors are mapped to the typed exceptions in
  * `./errors`.
@@ -130,10 +127,7 @@ export class OtariClient {
   private cachedControlPlane?: ControlPlane;
 
   constructor(options: OtariClientOptions = {}) {
-    const platformToken =
-      options.platformToken ??
-      process.env[ENV_PLATFORM_TOKEN] ??
-      process.env[ENV_PLATFORM_TOKEN_LEGACY];
+    const platformToken = options.platformToken ?? process.env[ENV_PLATFORM_TOKEN];
     const apiKey = options.apiKey ?? process.env[ENV_API_KEY] ?? "";
 
     // Platform mode activates when a platformToken is available and the caller
@@ -165,8 +159,7 @@ export class OtariClient {
 
     // Auth resolution (same logic as the Python reference / prior TS SDK):
     // 1. Explicit platformToken -> platform mode (Bearer Authorization)
-    // 2. OTARI_AI_TOKEN (or legacy GATEWAY_PLATFORM_TOKEN) env + no apiKey
-    //    option -> platform mode
+    // 2. OTARI_AI_TOKEN env + no apiKey option -> platform mode
     // 3. Otherwise -> non-platform mode (Otari-Key header)
     if (platformToken && !options.apiKey) {
       this.platformMode = true;
@@ -174,7 +167,7 @@ export class OtariClient {
     } else {
       this.platformMode = false;
       if (apiKey) {
-        headers[GATEWAY_HEADER_NAME] = `Bearer ${apiKey}`;
+        headers[API_KEY_HEADER_NAME] = `Bearer ${apiKey}`;
       }
     }
     this.defaultHeaders = headers;
@@ -210,7 +203,7 @@ export class OtariClient {
    * Typed client for the management endpoints (keys, users, budgets, pricing, usage).
    *
    * Requires an admin credential: pass `adminKey` (the gateway master key), set
-   * `GATEWAY_ADMIN_KEY`, or use `platformToken` (which doubles as the
+   * `OTARI_ADMIN_KEY`, or use `platformToken` (which doubles as the
    * control-plane bearer in platform mode).
    */
   get controlPlane(): ControlPlane {
