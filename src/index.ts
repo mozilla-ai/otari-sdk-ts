@@ -41,6 +41,7 @@ export {
   UnsupportedCapabilityError,
   UpstreamProviderError,
 } from "./errors.js";
+export type { OtariResponse } from "./responseMetadata.js";
 export { Stream } from "./streaming.js";
 
 export type {

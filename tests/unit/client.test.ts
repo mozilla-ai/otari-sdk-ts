@@ -83,7 +83,7 @@ function sseBody(...events: string[]): string {
 }
 
 /** Build a mock fetch returning a streamed SSE body. */
-function sseFetch(status: number, body: string): FetchMock {
+function sseFetch(status: number, body: string, headers: Record<string, string> = {}): FetchMock {
   const mock: FetchMock = {
     last: { method: "", url: "", headers: {}, body: undefined },
     calls: [],
@@ -98,7 +98,7 @@ function sseFetch(status: number, body: string): FetchMock {
       mock.calls.push(rec);
       return new Response(body, {
         status,
-        headers: { "content-type": "text/event-stream" },
+        headers: { "content-type": "text/event-stream", ...headers },
       });
     }) as unknown as typeof fetch,
   };
@@ -326,6 +326,121 @@ describe("OtariClient.response", () => {
 
     expect(mock.last.body).toEqual(params);
     expect(Object.keys(mock.last.body as Record<string, unknown>)).not.toContain("promptCacheKey");
+  });
+});
+
+describe("OtariClient.withResponseMetadata", () => {
+  const chat = { model: "m", messages: [] };
+  const responses = { model: "m", input: [] };
+  const messages = { model: "m", messages: [], max_tokens: 32 };
+  const output = { output_text: "Hi", output: [] };
+
+  const cases = [
+    {
+      endpoint: "completion",
+      body: CHAT_RESPONSE,
+      data: { id: "chatcmpl-1" },
+      event: {
+        id: "chunk-id",
+        object: "chat.completion.chunk",
+        model: "m",
+        created: 1,
+        choices: [{ index: 0, delta: { content: "Hi" } }],
+      },
+      buffered: (client: OtariClient) => client.withResponseMetadata.completion(chat),
+      streaming: (client: OtariClient) =>
+        client.withResponseMetadata.completion({ ...chat, stream: true }),
+    },
+    {
+      endpoint: "response",
+      body: output,
+      data: output,
+      event: { type: "response.output_text.delta", delta: "Hi" },
+      buffered: (client: OtariClient) => client.withResponseMetadata.response(responses),
+      streaming: (client: OtariClient) =>
+        client.withResponseMetadata.response({ ...responses, stream: true }),
+    },
+    {
+      endpoint: "message",
+      body: MESSAGE_RESPONSE,
+      data: { id: "msg-1" },
+      event: { type: "content_block_delta", delta: { type: "text_delta", text: "Hi" } },
+      buffered: (client: OtariClient) => client.withResponseMetadata.message(messages),
+      streaming: (client: OtariClient) =>
+        client.withResponseMetadata.message({ ...messages, stream: true }),
+    },
+  ];
+
+  it.each(cases)("returns request metadata alongside $endpoint data", async ({
+    body,
+    data,
+    buffered,
+  }) => {
+    const mock = jsonFetch(200, body, {
+      "otari-request-id": "gateway-request-id",
+      "Otari-Attempt-ID": "different-attempt-id",
+    });
+    const client = new OtariClient({
+      apiBase: "http://localhost:8000",
+      apiKey: "vk",
+      fetch: mock.fetch,
+    });
+
+    const result = await buffered(client);
+    expect(result.requestId).toBe("gateway-request-id");
+    expect(result.data).toMatchObject(data);
+    expect(mock.calls).toHaveLength(1);
+  });
+
+  it.each(cases)("exposes the $endpoint request ID before iteration", async ({
+    event,
+    streaming,
+  }) => {
+    const mock = sseFetch(200, sseBody(JSON.stringify(event)), { "Otari-Request-ID": "stream-id" });
+    const client = new OtariClient({
+      apiBase: "http://localhost:8000",
+      platformToken: "tk",
+      fetch: mock.fetch,
+    });
+
+    const stream = await streaming(client);
+    expect(stream.requestId).toBe("stream-id");
+    expect(mock.last.headers.authorization).toBe("Bearer tk");
+    const events = await Array.fromAsync<unknown>(stream);
+    expect(events).toHaveLength(1);
+    expect(events[0]).toMatchObject(event);
+  });
+
+  it("returns null for a missing ID, even when an attempt ID is present", async () => {
+    const headers = { "Otari-Attempt-ID": "attempt-id" };
+    const options = { apiBase: "http://localhost:8000", apiKey: "vk" };
+    const buffered = new OtariClient({ ...options, fetch: jsonFetch(200, output, headers).fetch });
+    const streaming = new OtariClient({
+      ...options,
+      fetch: sseFetch(200, sseBody(), headers).fetch,
+    });
+
+    const response = await buffered.withResponseMetadata.response(responses);
+    expect(response.requestId).toBeNull();
+    const stream = await streaming.withResponseMetadata.response({ ...responses, stream: true });
+    expect(stream.requestId).toBeNull();
+    expect(await Array.fromAsync(stream)).toEqual([]);
+  });
+
+  it("preserves typed errors on the generated and streaming request paths", async () => {
+    const mock = jsonFetch(429, { detail: "rate limited" });
+    const client = new OtariClient({
+      apiBase: "http://localhost:8000",
+      apiKey: "vk",
+      fetch: mock.fetch,
+    });
+
+    await expect(client.withResponseMetadata.message(messages)).rejects.toBeInstanceOf(
+      RateLimitError,
+    );
+    await expect(
+      client.withResponseMetadata.completion({ ...chat, stream: true }),
+    ).rejects.toBeInstanceOf(RateLimitError);
   });
 });
 

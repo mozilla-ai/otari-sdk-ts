@@ -150,6 +150,24 @@ const message = await client.message({
 console.log(message.content);
 ```
 
+### Response metadata
+
+Use `client.withResponseMetadata` with `completion`, `message`, or `response`
+to read the gateway's `Otari-Request-ID`.
+
+```typescript
+const { data, requestId } = await client.withResponseMetadata.completion({
+  model: "openai:gpt-4o-mini",
+  messages: [{ role: "user", content: "Hello!" }],
+});
+console.log(requestId, data.choices[0].message.content);
+```
+
+With `stream: true`, the result is still an async iterable. Its `requestId`
+is available as soon as the call resolves, before you iterate over any events.
+In both hosted and self-hosted mode, the ID is `null` if the response has no
+`Otari-Request-ID` header.
+
 ### Embeddings
 
 ```typescript
