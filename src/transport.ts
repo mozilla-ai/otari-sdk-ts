@@ -1,7 +1,6 @@
-import { createRequire } from "node:module";
+import packageJson from "../package.json" with { type: "json" };
 
-const { version } = createRequire(import.meta.url)("../package.json") as { version: string };
-const USER_AGENT = `otari-ts/${version}`;
+const USER_AGENT = `otari-ts/${packageJson.version}`;
 
 /**
  * Identify SDK requests and return redirect responses to the error mapper.
