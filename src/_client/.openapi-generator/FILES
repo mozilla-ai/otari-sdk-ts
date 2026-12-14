@@ -941,6 +941,11 @@ docs/RateMultiplier.md
 docs/RateOverrideInput.md
 docs/RateOverrideOutput.md
 docs/RatesDocumentInput.md
+docs/Receipt.md
+docs/ReceiptDetail.md
+docs/ReceiptList.md
+docs/ReceiptModel.md
+docs/ReceiptSession.md
 docs/ReceiptsApi.md
 docs/RecommendationRefusal.md
 docs/ReencryptSearchToolsResponse.md
@@ -1980,6 +1985,11 @@ models/RateMultiplier.ts
 models/RateOverrideInput.ts
 models/RateOverrideOutput.ts
 models/RatesDocumentInput.ts
+models/Receipt.ts
+models/ReceiptDetail.ts
+models/ReceiptList.ts
+models/ReceiptModel.ts
+models/ReceiptSession.ts
 models/RecommendationRefusal.ts
 models/ReencryptSearchToolsResponse.ts
 models/RegisterPasskeyRequest.ts
