@@ -41,6 +41,7 @@ export {
   ProviderSetupError,
   RateLimitError,
   RedirectError,
+  StreamError,
   UnsupportedCapabilityError,
   UpstreamProviderError,
 } from "./errors.js";

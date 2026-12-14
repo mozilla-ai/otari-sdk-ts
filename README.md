@@ -127,6 +127,12 @@ for await (const chunk of stream) {
 }
 ```
 
+A failure after the stream has started throws a `StreamError` from the loop: an
+error event from the gateway (its `message`, plus `code` when sent), a stream that
+ends before its terminal event (truncated), or a failed body read. Leaving the loop
+early with `break` cancels the request silently; calling `stream.controller.abort()`
+ends the loop with an `AbortError`.
+
 ### Responses API
 
 ```typescript

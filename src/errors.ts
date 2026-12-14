@@ -148,6 +148,20 @@ export class UpstreamProviderError extends OtariError {
   static override defaultMessage = "Upstream provider error";
 }
 
+/**
+ * Raised while consuming a streaming response that had already started (HTTP
+ * 200): the gateway sent an error event, the stream ended before its terminal
+ * event, a chunk could not be parsed, or reading the body failed or timed out.
+ *
+ * The message is the gateway's own `error.message` for error events, or a fixed
+ * description otherwise; it never contains raw stream payloads. `code` carries
+ * the gateway's error code when the event included a valid one, and
+ * `originalError` the underlying transport error, when there was one.
+ */
+export class StreamError extends OtariError {
+  static override defaultMessage = "The stream failed";
+}
+
 /** Raised when the gateway times out waiting for the upstream provider (HTTP 504). */
 export class GatewayTimeoutError extends OtariError {
   static override defaultMessage = "Gateway timeout waiting for upstream provider";
