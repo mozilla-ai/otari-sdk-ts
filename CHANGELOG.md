@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.74.0](https://github.com/mozilla-ai/otari-sdk-ts/compare/otari-v0.73.0...otari-v0.74.0) (2026-12-14)
+
+
+### ⚠ BREAKING CHANGES
+
+* prefix all environment variables with OTARI_ ([#77](https://github.com/mozilla-ai/otari-sdk-ts/issues/77))
+
+### Features
+
+* prefix all environment variables with OTARI_ ([#77](https://github.com/mozilla-ai/otari-sdk-ts/issues/77)) ([4fea322](https://github.com/mozilla-ai/otari-sdk-ts/commit/4fea3228c83f34ca1755c0eb46c34b8f2f650424))
+* regenerate SDK client core from Otari OpenAPI spec ([#80](https://github.com/mozilla-ai/otari-sdk-ts/issues/80)) ([144f26c](https://github.com/mozilla-ai/otari-sdk-ts/commit/144f26ca89b93b81495778e19c7f9c3d4b068b7d))
+
 ## [0.73.0](https://github.com/mozilla-ai/otari-sdk-ts/compare/otari-v0.8.0...otari-v0.73.0) (2026-12-14)
 
 
