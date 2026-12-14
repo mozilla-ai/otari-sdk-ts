@@ -6,6 +6,8 @@
  * so consumers can name them without reaching into the generated package.
  */
 
+import type { Timeouts } from "./deadline.js";
+
 // ---------------------------------------------------------------------------
 // Re-export the generated models that callers interact with directly.
 // ---------------------------------------------------------------------------
@@ -274,4 +276,16 @@ export interface OtariClientOptions {
    * streaming shim, and the control-plane. Defaults to the global `fetch`.
    */
   fetch?: typeof fetch;
+
+  /**
+   * Default timeouts for every call, in milliseconds. A number sets `total`
+   * (non-streaming request start until the body is read) and `headers`
+   * (streaming request start until headers arrive); a {@link Timeouts} object
+   * sets `total`, `headers`, and `idle` (longest gap between received stream
+   * bytes) individually. Unset means no timeout. Per-call `options.timeout`
+   * overrides these field by field.
+   */
+  timeout?: number | Timeouts;
 }
+
+export type { RequestOptions, Timeouts } from "./deadline.js";

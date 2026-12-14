@@ -393,7 +393,7 @@ describe("stream lifecycle", () => {
     expect(record.pulls).toBe(2);
   });
 
-  it("surfaces an abort with a TimeoutError reason as a typed error", async () => {
+  it("rethrows the reason of a controller abort unchanged, even a TimeoutError", async () => {
     const { body } = recordingBody([chatChunk("a")], { end: "hang" });
     const stream = (await open("chat", clientFor(body))) as AsyncIterable<unknown> & {
       controller: AbortController;
@@ -401,10 +401,10 @@ describe("stream lifecycle", () => {
     const iterator = stream[Symbol.asyncIterator]();
     await iterator.next();
     const pending = iterator.next();
-    stream.controller.abort(new DOMException("timed out", "TimeoutError"));
+    const reason = new DOMException("timed out", "TimeoutError");
+    stream.controller.abort(reason);
     const error = await pending.catch((e: unknown) => e);
-    expectSafe(error);
-    expect((error as Error).message).toBe("reading the stream timed out");
+    expect(error).toBe(reason);
   });
 
   it("surfaces a transport error mid-body as a typed error", async () => {

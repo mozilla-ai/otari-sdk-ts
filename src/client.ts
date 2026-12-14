@@ -53,7 +53,16 @@ import {
   type RerankResponse,
 } from "./_client/index.js";
 import { ControlPlane } from "./controlPlane.js";
-import { OtariError } from "./errors.js";
+import {
+  Deadline,
+  headersTimeout,
+  NO_TIMEOUTS,
+  type RequestOptions,
+  type ResolvedTimeouts,
+  resolveTimeouts,
+  transportTimeout,
+} from "./deadline.js";
+import { OtariError, RequestTimeoutError } from "./errors.js";
 import { mapError, mapResponse } from "./mapError.js";
 import { type OtariResponse, otariResponse } from "./responseMetadata.js";
 import { type ChatCompletionChunk, Stream, type StreamKind } from "./streaming.js";
@@ -123,6 +132,9 @@ export class OtariClient {
   /** Shared fetch implementation (the test seam) used by core, shim, and control-plane. */
   private readonly fetchApi: typeof fetch;
 
+  /** Client-level timeout defaults; per-call `options.timeout` layers over these. */
+  private readonly timeouts: ResolvedTimeouts;
+
   private readonly embeddingsApi: EmbeddingsApi;
   private readonly moderationsApi: ModerationsApi;
   private readonly rerankApi: RerankApi;
@@ -134,6 +146,8 @@ export class OtariClient {
   private cachedControlPlane?: ControlPlane;
 
   constructor(options: OtariClientOptions = {}) {
+    this.timeouts = resolveTimeouts(NO_TIMEOUTS, options.timeout);
+
     const platformToken = options.platformToken ?? process.env[ENV_PLATFORM_TOKEN];
     const apiKey = options.apiKey ?? process.env[ENV_API_KEY] ?? "";
 
@@ -220,7 +234,12 @@ export class OtariClient {
           "control-plane management requires an admin credential; pass adminKey (the gateway master key) or use platformToken",
       });
     }
-    this.cachedControlPlane ??= new ControlPlane(this.gatewayRoot, this.adminToken, this.fetchApi);
+    this.cachedControlPlane ??= new ControlPlane(
+      this.gatewayRoot,
+      this.adminToken,
+      this.fetchApi,
+      this.timeouts,
+    );
     return this.cachedControlPlane;
   }
 
@@ -234,44 +253,53 @@ export class OtariClient {
   // -- Chat completions -----------------------------------------------------
 
   /** Create a chat completion (non-streaming). */
-  async completion(params: CompletionParams & { stream?: false }): Promise<ChatCompletion>;
+  async completion(
+    params: CompletionParams & { stream?: false },
+    options?: RequestOptions,
+  ): Promise<ChatCompletion>;
 
   /** Create a chat completion (streaming). */
   async completion(
     params: CompletionParams & { stream: true },
+    options?: RequestOptions,
   ): Promise<AsyncIterable<ChatCompletionChunk>>;
 
   async completion(
     params: CompletionParams,
+    options?: RequestOptions,
   ): Promise<ChatCompletion | AsyncIterable<ChatCompletionChunk>> {
-    const result = await this.completionWithMetadata(params);
+    const result = await this.completionWithMetadata(params, options);
     return result instanceof Stream ? result : result.data;
   }
 
   private completionWithMetadata(
     params: CompletionParams & { stream?: false },
+    options?: RequestOptions,
   ): Promise<OtariResponse<ChatCompletion>>;
   private completionWithMetadata(
     params: CompletionParams & { stream: true },
+    options?: RequestOptions,
   ): Promise<Stream<ChatCompletionChunk>>;
   private completionWithMetadata(
     params: CompletionParams,
+    options?: RequestOptions,
   ): Promise<OtariResponse<ChatCompletion> | Stream<ChatCompletionChunk>>;
   private async completionWithMetadata(
     params: CompletionParams,
+    options?: RequestOptions,
   ): Promise<OtariResponse<ChatCompletion> | Stream<ChatCompletionChunk>> {
     if (params.stream) {
       return this.stream<ChatCompletionChunk>(
         "/chat/completions",
         { ...params, stream: true },
         "chat",
+        options,
       );
     }
     // Preserve the request's OpenAI snake_case fields and decode the response
     // through the generated model so its fields are available in camelCase.
-    const response = await this.post("/chat/completions", { json: params });
-    const body = await response.json();
-    return otariResponse(ChatCompletionFromJSON(body), response.headers, body);
+    const { headers, body } = await this.postJson("/chat/completions", params, options);
+    return otariResponse(ChatCompletionFromJSON(body), headers, body);
   }
 
   // -- Responses API --------------------------------------------------------
@@ -282,27 +310,32 @@ export class OtariClient {
    * When `stream: true` is set, returns an async iterable of raw SSE events.
    * Otherwise returns the parsed JSON response.
    */
-  async response(params: ResponseParams): Promise<unknown> {
-    const result = await this.responseWithMetadata(params);
+  async response(params: ResponseParams, options?: RequestOptions): Promise<unknown> {
+    const result = await this.responseWithMetadata(params, options);
     return result instanceof Stream ? result : result.data;
   }
 
   private responseWithMetadata(
     params: ResponseParams & { stream?: false },
+    options?: RequestOptions,
   ): Promise<OtariResponse<unknown>>;
-  private responseWithMetadata(params: ResponseParams & { stream: true }): Promise<Stream<unknown>>;
+  private responseWithMetadata(
+    params: ResponseParams & { stream: true },
+    options?: RequestOptions,
+  ): Promise<Stream<unknown>>;
   private responseWithMetadata(
     params: ResponseParams,
+    options?: RequestOptions,
   ): Promise<OtariResponse<unknown> | Stream<unknown>>;
   private async responseWithMetadata(
     params: ResponseParams,
+    options?: RequestOptions,
   ): Promise<OtariResponse<unknown> | Stream<unknown>> {
     if (params.stream) {
-      return this.stream<unknown>("/responses", { ...params, stream: true }, "responses");
+      return this.stream<unknown>("/responses", { ...params, stream: true }, "responses", options);
     }
-    const response = await this.post("/responses", { json: params });
-    const body = await response.json();
-    return otariResponse(body, response.headers, body);
+    const { headers, body } = await this.postJson("/responses", params, options);
+    return otariResponse(body, headers, body);
   }
 
   // -- Messages API (Anthropic-shaped /messages) ----------------------------
@@ -313,31 +346,41 @@ export class OtariClient {
    * When `stream: true` is set, returns an async iterable of raw SSE events.
    * Otherwise returns a typed `MessageResponse`.
    */
-  async message(params: MessageParams): Promise<MessageResponse | AsyncIterable<unknown>> {
-    const result = await this.messageWithMetadata(params);
+  async message(
+    params: MessageParams,
+    options?: RequestOptions,
+  ): Promise<MessageResponse | AsyncIterable<unknown>> {
+    const result = await this.messageWithMetadata(params, options);
     return result instanceof Stream ? result : result.data;
   }
 
   private messageWithMetadata(
     params: MessageParams & { stream?: false },
+    options?: RequestOptions,
   ): Promise<OtariResponse<MessageResponse>>;
-  private messageWithMetadata(params: MessageParams & { stream: true }): Promise<Stream<unknown>>;
+  private messageWithMetadata(
+    params: MessageParams & { stream: true },
+    options?: RequestOptions,
+  ): Promise<Stream<unknown>>;
   private messageWithMetadata(
     params: MessageParams,
+    options?: RequestOptions,
   ): Promise<OtariResponse<MessageResponse> | Stream<unknown>>;
   private async messageWithMetadata(
     params: MessageParams,
+    options?: RequestOptions,
   ): Promise<OtariResponse<MessageResponse> | Stream<unknown>> {
     if (params.stream) {
-      return this.stream<unknown>("/messages", { ...params, stream: true }, "messages");
+      return this.stream<unknown>("/messages", { ...params, stream: true }, "messages", options);
     }
-    const { raw } = await this.call(() =>
-      this.messagesApi.messagesCreateMessageRaw({
-        messagesRequest: MessagesRequestFromJSON(params),
-      }),
-    );
-    const body = await raw.json();
-    return otariResponse(messageResponseFromJSON(body), raw.headers, body);
+    const { headers, body } = await this.call(options, async (init) => {
+      const { raw } = await this.messagesApi.messagesCreateMessageRaw(
+        { messagesRequest: MessagesRequestFromJSON(params) },
+        init,
+      );
+      return { headers: raw.headers, body: await raw.json() };
+    });
+    return otariResponse(messageResponseFromJSON(body), headers, body);
   }
 
   /**
@@ -353,11 +396,13 @@ export class OtariClient {
       model: string;
       messages: unknown[];
     } & Record<string, unknown>,
+    options?: RequestOptions,
   ): Promise<CountTokensResponse> {
-    return this.call(() =>
-      this.messagesApi.messagesCountMessageTokens({
-        countTokensRequest: CountTokensRequestFromJSON(params),
-      }),
+    return this.call(options, (init) =>
+      this.messagesApi.messagesCountMessageTokens(
+        { countTokensRequest: CountTokensRequestFromJSON(params) },
+        init,
+      ),
     );
   }
 
@@ -366,18 +411,23 @@ export class OtariClient {
   /** Create embeddings for the given input. */
   async embedding(
     params: { model: string; input: string | string[] } & Record<string, unknown>,
+    options?: RequestOptions,
   ): Promise<CreateEmbeddingResponse> {
-    return this.call(() =>
-      this.embeddingsApi.embeddingsCreateEmbedding({
-        embeddingRequest: EmbeddingRequestFromJSON(params),
-      }),
+    return this.call(options, (init) =>
+      this.embeddingsApi.embeddingsCreateEmbedding(
+        { embeddingRequest: EmbeddingRequestFromJSON(params) },
+        init,
+      ),
     );
   }
 
   // -- Moderation -----------------------------------------------------------
 
   /** Run a content moderation check via the gateway. */
-  async moderation(params: ModerationCreateParams): Promise<ModerationCreateResponse>;
+  async moderation(
+    params: ModerationCreateParams,
+    options?: RequestOptions,
+  ): Promise<ModerationCreateResponse>;
 
   /**
    * Run a content moderation check with the provider's raw response body
@@ -385,17 +435,22 @@ export class OtariClient {
    */
   async moderation(
     params: ModerationCreateParams & { includeRaw: true },
+    options?: RequestOptions,
   ): Promise<ModerationResponseExt>;
 
   async moderation(
     params: ModerationCreateParams & { includeRaw?: boolean },
+    options?: RequestOptions,
   ): Promise<ModerationCreateResponse | ModerationResponseExt> {
     const { includeRaw, ...rest } = params;
-    const result = (await this.call(() =>
-      this.moderationsApi.moderationsCreateModeration({
-        moderationRequest: ModerationRequestFromJSON(rest),
-        includeRaw: includeRaw || undefined,
-      }),
+    const result = (await this.call(options, (init) =>
+      this.moderationsApi.moderationsCreateModeration(
+        {
+          moderationRequest: ModerationRequestFromJSON(rest),
+          includeRaw: includeRaw || undefined,
+        },
+        init,
+      ),
     )) as ModerationResponse;
     return result as ModerationCreateResponse | ModerationResponseExt;
   }
@@ -403,11 +458,9 @@ export class OtariClient {
   // -- Rerank ---------------------------------------------------------------
 
   /** Rerank `documents` by relevance to `query`. */
-  async rerank(params: RerankParams): Promise<RerankResponse> {
-    return this.call(() =>
-      this.rerankApi.rerankCreateRerank({
-        rerankRequest: RerankRequestFromJSON(params),
-      }),
+  async rerank(params: RerankParams, options?: RequestOptions): Promise<RerankResponse> {
+    return this.call(options, (init) =>
+      this.rerankApi.rerankCreateRerank({ rerankRequest: RerankRequestFromJSON(params) }, init),
     );
   }
 
@@ -421,11 +474,15 @@ export class OtariClient {
    * regenerated core models this response, so the parsed JSON is returned
    * typed.
    */
-  async imageGeneration(params: ImageGenerationParams): Promise<ImagesResponse> {
-    return this.call(() =>
-      this.imagesApi.imagesCreateImage({
-        imageGenerationRequest: ImageGenerationRequestFromJSON(params),
-      }),
+  async imageGeneration(
+    params: ImageGenerationParams,
+    options?: RequestOptions,
+  ): Promise<ImagesResponse> {
+    return this.call(options, (init) =>
+      this.imagesApi.imagesCreateImage(
+        { imageGenerationRequest: ImageGenerationRequestFromJSON(params) },
+        init,
+      ),
     );
   }
 
@@ -440,9 +497,10 @@ export class OtariClient {
    * the response body as a `Uint8Array`. A failed response is routed through the
    * same error mapper as every other method.
    */
-  async speech(params: SpeechParams): Promise<Uint8Array> {
-    const response = await this.post("/audio/speech", { json: { ...params } });
-    return new Uint8Array(await response.arrayBuffer());
+  async speech(params: SpeechParams, options?: RequestOptions): Promise<Uint8Array> {
+    return this.post("/audio/speech", { json: { ...params } }, options, async (response) => {
+      return new Uint8Array(await response.arrayBuffer());
+    });
   }
 
   /**
@@ -455,7 +513,10 @@ export class OtariClient {
    * `TranscriptionResult` whose `json` field is set for JSON response formats
    * and whose `text` field is set for the `text` / `srt` / `vtt` formats.
    */
-  async transcription(params: TranscriptionParams): Promise<TranscriptionResult> {
+  async transcription(
+    params: TranscriptionParams,
+    options?: RequestOptions,
+  ): Promise<TranscriptionResult> {
     const { model, file, filename = "audio", ...rest } = params;
     const form = new FormData();
     const blob = file instanceof Blob ? file : new Blob([file as BlobPart]);
@@ -466,19 +527,20 @@ export class OtariClient {
         form.append(key, String(value));
       }
     }
-    const response = await this.post("/audio/transcriptions", { form });
-    const contentType = response.headers.get("content-type") ?? "";
-    if (contentType.includes("application/json")) {
-      return { json: (await response.json()) as Record<string, unknown> };
-    }
-    return { text: await response.text() };
+    return this.post("/audio/transcriptions", { form }, options, async (response) => {
+      const contentType = response.headers.get("content-type") ?? "";
+      if (contentType.includes("application/json")) {
+        return { json: (await response.json()) as Record<string, unknown> };
+      }
+      return { text: await response.text() };
+    });
   }
 
   // -- Models ---------------------------------------------------------------
 
   /** List available models from the gateway. */
-  async listModels(): Promise<ModelObject[]> {
-    const result = await this.call(() => this.modelsApi.modelsListModels());
+  async listModels(options?: RequestOptions): Promise<ModelObject[]> {
+    const result = await this.call(options, (init) => this.modelsApi.modelsListModels({}, init));
     return [...result.data];
   }
 
@@ -491,32 +553,47 @@ export class OtariClient {
    * the generated camelCase models, so their shape matches `BatchWithProvider`
    * and `BatchResult`.
    */
-  async createBatch(params: CreateBatchParams): Promise<BatchWithProvider> {
-    return this.callJson<BatchWithProvider>(() =>
-      this.batchesApi.batchesCreateBatchRaw({
-        createBatchRequest: CreateBatchRequestFromJSON(params),
-      }),
+  async createBatch(
+    params: CreateBatchParams,
+    options?: RequestOptions,
+  ): Promise<BatchWithProvider> {
+    return this.callJson<BatchWithProvider>(options, (init) =>
+      this.batchesApi.batchesCreateBatchRaw(
+        { createBatchRequest: CreateBatchRequestFromJSON(params) },
+        init,
+      ),
     );
   }
 
   /** Retrieve the status of a batch job. */
-  async retrieveBatch(batchId: string, provider: string): Promise<unknown> {
-    return this.callJson(() => this.batchesApi.batchesRetrieveBatchRaw({ batchId, provider }));
+  async retrieveBatch(
+    batchId: string,
+    provider: string,
+    options?: RequestOptions,
+  ): Promise<unknown> {
+    return this.callJson(options, (init) =>
+      this.batchesApi.batchesRetrieveBatchRaw({ batchId, provider }, init),
+    );
   }
 
   /** Cancel a batch job. */
-  async cancelBatch(batchId: string, provider: string): Promise<unknown> {
-    return this.callJson(() => this.batchesApi.batchesCancelBatchRaw({ batchId, provider }));
+  async cancelBatch(batchId: string, provider: string, options?: RequestOptions): Promise<unknown> {
+    return this.callJson(options, (init) =>
+      this.batchesApi.batchesCancelBatchRaw({ batchId, provider }, init),
+    );
   }
 
   /** List batch jobs for a provider. */
-  async listBatches(provider: string, options?: ListBatchesOptions): Promise<unknown[]> {
-    const result = await this.callJson<{ data?: unknown[] }>(() =>
-      this.batchesApi.batchesListBatchesRaw({
-        provider,
-        after: options?.after,
-        limit: options?.limit,
-      }),
+  async listBatches(
+    provider: string,
+    options?: ListBatchesOptions,
+    requestOptions?: RequestOptions,
+  ): Promise<unknown[]> {
+    const result = await this.callJson<{ data?: unknown[] }>(requestOptions, (init) =>
+      this.batchesApi.batchesListBatchesRaw(
+        { provider, after: options?.after, limit: options?.limit },
+        init,
+      ),
     );
     return Array.isArray(result?.data) ? result.data : [];
   }
@@ -526,10 +603,16 @@ export class OtariClient {
    *
    * @throws {BatchNotCompleteError} If the batch is not yet complete (HTTP 409).
    */
-  async retrieveBatchResults(batchId: string, provider: string): Promise<BatchResult> {
+  async retrieveBatchResults(
+    batchId: string,
+    provider: string,
+    options?: RequestOptions,
+  ): Promise<BatchResult> {
     const data = await this.callJson<{
       results?: Array<{ custom_id: string; result?: unknown; error?: unknown }>;
-    }>(() => this.batchesApi.batchesRetrieveBatchResultsRaw({ batchId, provider }));
+    }>(options, (init) =>
+      this.batchesApi.batchesRetrieveBatchResultsRaw({ batchId, provider }, init),
+    );
     const results = Array.isArray(data?.results) ? data.results : [];
     return {
       results: results.map((entry) => ({
@@ -543,14 +626,26 @@ export class OtariClient {
   // -- Internal helpers -----------------------------------------------------
 
   /**
-   * Run a generated-core call, mapping its `ResponseError` to a typed otari
-   * error. Non-`ResponseError` failures (network, etc.) propagate unchanged.
+   * Run one non-streaming call under the `total` timer and the caller's
+   * signal. `fn` receives the generated core's `initOverrides` (carrying the
+   * signal) and must finish reading the body before it resolves, so the timer
+   * covers the body too. Failures are classified in order: caller abort
+   * (`signal.reason`), SDK timer ({@link RequestTimeoutError}), undici transport
+   * timeout, then the regular typed-error mapping.
    */
-  private async call<T>(fn: () => Promise<T>): Promise<T> {
+  private async call<T>(
+    options: RequestOptions | undefined,
+    fn: (init: RequestInit | undefined) => Promise<T>,
+  ): Promise<T> {
+    const timeouts = resolveTimeouts(this.timeouts, options?.timeout);
+    const deadline = new Deadline(options?.signal, timeouts.total, "total");
     try {
-      return await fn();
+      deadline.throwIfAborted();
+      return await fn(deadline.signal ? { signal: deadline.signal } : undefined);
     } catch (error) {
-      throw await mapError(error);
+      throw deadline.classify(error, "total") ?? (await mapError(error));
+    } finally {
+      deadline.clear();
     }
   }
 
@@ -558,9 +653,14 @@ export class OtariClient {
    * Run a generated-core `...Raw` call and return the response body as parsed
    * JSON, skipping the generated model transform. Errors map as in `call`.
    */
-  private async callJson<T = unknown>(fn: () => Promise<ApiResponse<unknown>>): Promise<T> {
-    const response = await this.call(fn);
-    return (await response.raw.json()) as T;
+  private callJson<T = unknown>(
+    options: RequestOptions | undefined,
+    fn: (init: RequestInit | undefined) => Promise<ApiResponse<unknown>>,
+  ): Promise<T> {
+    return this.call(options, async (init) => {
+      const response = await fn(init);
+      return (await response.raw.json()) as T;
+    });
   }
 
   /**
@@ -568,12 +668,22 @@ export class OtariClient {
    * chunks. The generated core buffers responses, so streaming is hand-written
    * here: a raw streaming `fetch` parsed by `./streaming`. A failed response is
    * routed through the same error mapper as the non-streaming path.
+   *
+   * The caller's signal is linked into the stream's controller for the whole
+   * stream lifetime. The `headers` timer runs until the response headers
+   * arrive; the `idle` timer is handed to the stream. `total` never bounds the
+   * stream body.
    */
   private async stream<Item>(
     path: string,
     body: Record<string, unknown>,
     kind: StreamKind,
+    options?: RequestOptions,
   ): Promise<Stream<Item>> {
+    const timeouts = resolveTimeouts(this.timeouts, options?.timeout);
+    const callerSignal = options?.signal;
+    if (callerSignal?.aborted) throw callerSignal.reason;
+
     const url = `${this.baseURL}${path}`;
     const controller = new AbortController();
     const headers: Record<string, string> = {
@@ -582,24 +692,61 @@ export class OtariClient {
       ...this.defaultHeaders,
     };
 
-    const response = await this.fetchApi(url, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(body),
-      signal: controller.signal,
-    });
+    const onCallerAbort = () => controller.abort(callerSignal?.reason);
+    callerSignal?.addEventListener("abort", onCallerAbort, { once: true });
+    const unlink = () => callerSignal?.removeEventListener("abort", onCallerAbort);
 
-    if (!response.ok) {
-      throw await mapResponse(response);
+    const headersMs = headersTimeout(timeouts);
+    const headersTimer = headersMs
+      ? setTimeout(() => {
+          controller.abort(new RequestTimeoutError({ phase: "headers", timeoutMs: headersMs }));
+        }, headersMs)
+      : undefined;
+
+    let response: Response;
+    try {
+      response = await this.fetchApi(url, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(body),
+        signal: controller.signal,
+      });
+      clearTimeout(headersTimer);
+      if (!response.ok) {
+        throw await mapResponse(response);
+      }
+    } catch (error) {
+      unlink();
+      if (callerSignal?.aborted) throw callerSignal.reason;
+      if (controller.signal.aborted) throw controller.signal.reason;
+      throw transportTimeout(error, "headers") ?? error;
+    } finally {
+      clearTimeout(headersTimer);
     }
 
-    return Stream.fromSSEResponse<Item>(response, controller, kind);
+    return Stream.fromSSEResponse<Item>(response, controller, kind, {
+      idleMs: timeouts.idle,
+      signal: callerSignal,
+      onClose: unlink,
+    });
+  }
+
+  /** POST a JSON body and return the response headers and parsed JSON body. */
+  private postJson(
+    path: string,
+    json: Record<string, unknown>,
+    options: RequestOptions | undefined,
+  ): Promise<{ headers: Headers; body: Record<string, unknown> }> {
+    return this.post(path, { json }, options, async (response) => ({
+      headers: response.headers,
+      body: (await response.json()) as Record<string, unknown>,
+    }));
   }
 
   /**
    * Issue a non-streaming raw `fetch` POST (JSON body or multipart form),
    * mapping a failed response through the same typed-error mapper as every other
-   * method.
+   * method, and read the body with `read` under the same `total` timer.
    *
    * The audio endpoints (binary speech out, multipart transcription in) do not
    * fit the generated JSON core, so they post directly over the shared `fetch`
@@ -607,10 +754,12 @@ export class OtariClient {
    * carries the per-mode auth header. For multipart, the `Content-Type` is left
    * to `fetch`/`FormData` so the boundary is set correctly.
    */
-  private async post(
+  private post<T>(
     path: string,
     body: { json: Record<string, unknown> } | { form: FormData },
-  ): Promise<Response> {
+    options: RequestOptions | undefined,
+    read: (response: Response) => Promise<T>,
+  ): Promise<T> {
     const url = `${this.baseURL}${path}`;
     const headers: Record<string, string> = { ...this.defaultHeaders };
     let payload: BodyInit;
@@ -621,16 +770,18 @@ export class OtariClient {
       payload = body.form;
     }
 
-    const response = await this.fetchApi(url, {
-      method: "POST",
-      headers,
-      body: payload,
+    return this.call(options, async (init) => {
+      const response = await this.fetchApi(url, {
+        method: "POST",
+        headers,
+        body: payload,
+        ...init,
+      });
+      if (!response.ok) {
+        throw await mapResponse(response);
+      }
+      return read(response);
     });
-
-    if (!response.ok) {
-      throw await mapResponse(response);
-    }
-    return response;
   }
 }
 

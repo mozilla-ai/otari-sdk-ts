@@ -10,7 +10,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { OtariClient, OtariError, StreamError } from "../../../src/index.js";
+import { OtariClient, OtariError, type RequestOptions, StreamError } from "../../../src/index.js";
 import { errorFields, kindsOf, orNull, PACK_DIR, StreamObserver } from "./adapter.js";
 import { pythonSkipReason, type ReplayServer, startReplayServer } from "./server.js";
 
@@ -127,23 +127,28 @@ if (skipReason) {
     }
 
     /** Open the call through the public API; streams come back unconsumed. */
-    async function open(client: OtariClient, call: Call, stream: boolean): Promise<any> {
+    async function open(
+      client: OtariClient,
+      call: Call,
+      stream: boolean,
+      options?: RequestOptions,
+    ): Promise<any> {
       const messages = [{ role: "user", content: call.input }];
       const meta = client.withResponseMetadata;
       const model = call.model;
       if (call.api === "chat") {
         return stream
-          ? meta.completion({ model, messages, stream: true })
-          : meta.completion({ model, messages });
+          ? meta.completion({ model, messages, stream: true }, options)
+          : meta.completion({ model, messages }, options);
       }
       if (call.api === "responses") {
         return stream
-          ? meta.response({ model, input: call.input, stream: true })
-          : meta.response({ model, input: call.input });
+          ? meta.response({ model, input: call.input, stream: true }, options)
+          : meta.response({ model, input: call.input }, options);
       }
       return stream
-        ? meta.message({ model, messages, max_tokens: 16, stream: true })
-        : meta.message({ model, messages, max_tokens: 16 });
+        ? meta.message({ model, messages, max_tokens: 16, stream: true }, options)
+        : meta.message({ model, messages, max_tokens: 16 }, options);
     }
 
     function nonStreamText(api: Protocol, data: any): unknown {
@@ -325,6 +330,49 @@ if (skipReason) {
       expect(seen.completed, "server did not complete the body").toBe(0);
     }
 
+    /**
+     * Pack step 7, `cancel.before_headers`: a caller deadline
+     * (`AbortSignal.timeout`) fires while the server withholds headers. The
+     * native `TimeoutError` maps to `timeout`, an accepted allowance.
+     */
+    async function runCancelBeforeHeaders(
+      c: Case,
+      client: OtariClient,
+      ns: string,
+      annotate: (message: string) => Promise<unknown>,
+    ): Promise<void> {
+      const cancel = c.call.cancel!;
+      const exp = forCall(c.expect, 1);
+      const started = performance.now();
+      let outcome = "ok";
+      try {
+        const stream = await open(client, c.call, c.call.stream, {
+          signal: AbortSignal.timeout(cancel.deadline_ms!),
+        });
+        for await (const _ of stream) {
+          // Headers are withheld, so no item is expected.
+        }
+      } catch (error) {
+        const kinds = kindsOf(error);
+        outcome = kinds.has("cancelled")
+          ? "cancelled"
+          : kinds.has("timeout")
+            ? "timeout"
+            : describeError(error);
+      }
+      const elapsed = performance.now() - started;
+
+      const accepted = [exp.outcome, ...(exp.also_acceptable ?? []).map((a: Expect) => a.outcome)];
+      expect(accepted, "outcome").toContain(outcome);
+      if (outcome !== exp.outcome) await annotate(`also_acceptable: ${outcome}`);
+      expect(elapsed).toBeLessThan(exp.client_returns_within_ms ?? cancel.within_ms);
+
+      const seen = await observed(ns, exp.server_observes_disconnect_within_ms ?? 2000);
+      expect(seen.mismatches).toEqual([]);
+      expect(seen.disconnected, "server saw the disconnect").toBe(true);
+      expect(seen.completed, "server did not complete the body").toBe(0);
+    }
+
     async function runCase(
       c: Case,
       annotate: (message: string) => Promise<unknown>,
@@ -333,13 +381,10 @@ if (skipReason) {
       if (!OUTCOMES.has(c.expect.outcome)) {
         throw new Error(`unknown expected outcome ${c.expect.outcome}`);
       }
-      if (needsDeadline(c)) {
-        throw new Error("the SDK has no caller-owned deadline before response headers");
-      }
-
       const ns = `${c.id}@${randomUUID()}`;
       const client = clientFor(c.call, `${server.baseUrl}/__case/${ns}`);
 
+      if (needsDeadline(c)) return runCancelBeforeHeaders(c, client, ns, annotate);
       if (c.call.cancel) return runCancelMid(c, client, ns);
       if (c.expect.outcome === "cancelled")
         throw new Error("cancelled outcome without call.cancel");
@@ -365,14 +410,6 @@ if (skipReason) {
         expect(["unsupported", "p0-pending"]).toContain(entry.reason);
         expect(entry.issue, `xfail ${id} needs an issue or note`).toBeTruthy();
       }
-      for (const c of CASES) {
-        if (needsDeadline(c)) {
-          expect(
-            XFAIL[c.id],
-            `${c.id} needs a client deadline; list it in xfail.json`,
-          ).toBeDefined();
-        }
-      }
     });
 
     it("serves the vendored pack", () => {
@@ -384,10 +421,6 @@ if (skipReason) {
 
     for (const c of CASES) {
       const xfail = XFAIL[c.id];
-      if (xfail && needsDeadline(c)) {
-        it.todo(`pending item 5: ${c.id} (${xfail.reason}: ${xfail.issue})`);
-        continue;
-      }
       it(c.id, { timeout: 10_000 }, async ({ annotate }) => {
         let failure: unknown;
         try {
