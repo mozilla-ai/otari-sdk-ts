@@ -40,17 +40,6 @@ const RETRY_AFTER_HEADER = "retry-after";
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
-/**
- * Wrap a `fetch` so it never follows a redirect. `fetch` drops `Authorization`
- * when a redirect leaves the origin, but it keeps `Otari-Key` and the request
- * body, so following one would hand both to whatever address the response
- * named. The redirect response comes back instead, and {@link mapResponse}
- * turns it into a {@link RedirectError}.
- */
-export function refuseRedirects(fetchApi: typeof fetch): typeof fetch {
-  return (input, init) => fetchApi(input, { ...init, redirect: "manual" });
-}
-
 /** A browser hides a manual redirect behind an opaque response with status 0. */
 function isRedirect(response: Response): boolean {
   return response.type === "opaqueredirect" || REDIRECT_STATUSES.has(response.status);
