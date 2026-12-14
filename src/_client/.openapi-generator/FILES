@@ -53,6 +53,7 @@ apis/ProviderEndpointsApi.ts
 apis/ProviderKeysApi.ts
 apis/ProvidersApi.ts
 apis/RateLimitsApi.ts
+apis/ReceiptsApi.ts
 apis/RerankApi.ts
 apis/ResponsesApi.ts
 apis/RoutingApi.ts
@@ -940,6 +941,7 @@ docs/RateMultiplier.md
 docs/RateOverrideInput.md
 docs/RateOverrideOutput.md
 docs/RatesDocumentInput.md
+docs/ReceiptsApi.md
 docs/RecommendationRefusal.md
 docs/ReencryptSearchToolsResponse.md
 docs/RegisterPasskeyRequest.md
@@ -1023,6 +1025,8 @@ docs/SubagentSavingsTotals.md
 docs/SubagentUsageLine.md
 docs/SwitchActiveOrganizationRequest.md
 docs/System.md
+docs/TaskContextRecorded.md
+docs/TaskContextReport.md
 docs/TestServiceRequest.md
 docs/TestServiceResponse.md
 docs/TextContent.md
@@ -2052,6 +2056,8 @@ models/SubagentSavingsTotals.ts
 models/SubagentUsageLine.ts
 models/SwitchActiveOrganizationRequest.ts
 models/System.ts
+models/TaskContextRecorded.ts
+models/TaskContextReport.ts
 models/TestServiceRequest.ts
 models/TestServiceResponse.ts
 models/TextContent.ts

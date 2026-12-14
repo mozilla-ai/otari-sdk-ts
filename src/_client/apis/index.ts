@@ -54,6 +54,7 @@ export * from './ProviderEndpointsApi.js';
 export * from './ProviderKeysApi.js';
 export * from './ProvidersApi.js';
 export * from './RateLimitsApi.js';
+export * from './ReceiptsApi.js';
 export * from './RerankApi.js';
 export * from './ResponsesApi.js';
 export * from './RoutingApi.js';

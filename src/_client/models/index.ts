@@ -886,6 +886,8 @@ export * from './SubagentSavingsTotals.js';
 export * from './SubagentUsageLine.js';
 export * from './SwitchActiveOrganizationRequest.js';
 export * from './System.js';
+export * from './TaskContextRecorded.js';
+export * from './TaskContextReport.js';
 export * from './TestServiceRequest.js';
 export * from './TestServiceResponse.js';
 export * from './TextContent.js';
