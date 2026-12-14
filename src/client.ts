@@ -55,7 +55,7 @@ import {
 import { ControlPlane } from "./controlPlane.js";
 import { OtariError } from "./errors.js";
 import { mapError, mapResponse } from "./mapError.js";
-import { type OtariResponse, REQUEST_ID_HEADER } from "./responseMetadata.js";
+import { type OtariResponse, otariResponse } from "./responseMetadata.js";
 import { type ChatCompletionChunk, Stream, type StreamKind } from "./streaming.js";
 import { gatewayFetch } from "./transport.js";
 import type {
@@ -224,7 +224,7 @@ export class OtariClient {
     return this.cachedControlPlane;
   }
 
-  /** Opt-in inference methods that also return the gateway's request ID. */
+  /** Opt-in inference methods that also return per-call gateway metadata. */
   readonly withResponseMetadata = {
     completion: this.completionWithMetadata.bind(this),
     response: this.responseWithMetadata.bind(this),
@@ -270,10 +270,8 @@ export class OtariClient {
     // Preserve the request's OpenAI snake_case fields and decode the response
     // through the generated model so its fields are available in camelCase.
     const response = await this.post("/chat/completions", { json: params });
-    return {
-      data: ChatCompletionFromJSON(await response.json()),
-      requestId: response.headers.get(REQUEST_ID_HEADER),
-    };
+    const body = await response.json();
+    return otariResponse(ChatCompletionFromJSON(body), response.headers, body);
   }
 
   // -- Responses API --------------------------------------------------------
@@ -303,7 +301,8 @@ export class OtariClient {
       return this.stream<unknown>("/responses", { ...params, stream: true }, "responses");
     }
     const response = await this.post("/responses", { json: params });
-    return { data: await response.json(), requestId: response.headers.get(REQUEST_ID_HEADER) };
+    const body = await response.json();
+    return otariResponse(body, response.headers, body);
   }
 
   // -- Messages API (Anthropic-shaped /messages) ----------------------------
@@ -337,10 +336,8 @@ export class OtariClient {
         messagesRequest: MessagesRequestFromJSON(params),
       }),
     );
-    return {
-      data: messageResponseFromJSON(await raw.json()),
-      requestId: raw.headers.get(REQUEST_ID_HEADER),
-    };
+    const body = await raw.json();
+    return otariResponse(messageResponseFromJSON(body), raw.headers, body);
   }
 
   /**

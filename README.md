@@ -159,20 +159,68 @@ console.log(message.content);
 ### Response metadata
 
 Use `client.withResponseMetadata` with `completion`, `message`, or `response`
-to read the gateway's `Otari-Request-ID`.
+to read per-call gateway metadata alongside the result. The plain methods are
+unchanged and return only the data.
 
 ```typescript
-const { data, requestId } = await client.withResponseMetadata.completion({
+const { data, metadata } = await client.withResponseMetadata.completion({
   model: "openai:gpt-4o-mini",
   messages: [{ role: "user", content: "Hello!" }],
 });
-console.log(requestId, data.choices[0].message.content);
+console.log(metadata.requestId, metadata.provider, metadata.attemptCount);
+if (metadata.cost.kind === "reported") {
+  console.log(metadata.cost.costUsd, metadata.cost.pricingSource);
+}
 ```
 
-With `stream: true`, the result is still an async iterable. Its `requestId`
-is available as soon as the call resolves, before you iterate over any events.
-In both hosted and self-hosted mode, the ID is `null` if the response has no
-`Otari-Request-ID` header.
+`metadata` is a `ResponseMetadata` read only from that call's HTTP response;
+the client keeps no "last response" state, so parallel calls never share it.
+
+| Field | Source | Type |
+| --- | --- | --- |
+| `requestId` | `Otari-Request-ID` | `string \| null` |
+| `provider` | `Otari-Provider` (the configured instance name, such as `azure-eu`) | `string \| null` |
+| `model` | `Otari-Model` (the model sent to the provider; not inferred from the body) | `string \| null` |
+| `attemptCount` | `Otari-Attempt-Count` | `number \| null` |
+| `durationMs` | `Otari-Response-Duration-Ms` (for a stream, the time until it opened) | `number \| null` |
+| `fallback` | `Otari-Fallback` | `boolean \| null` |
+| `deploymentPaid` | `Otari-Deployment-Paid` | `boolean \| null` |
+| `cost` | inline `usage.cost_usd`, `usage.pricing_source`, `usage.tool_cost_usd` | `ResponseCost` |
+
+A field is `null` when its header is missing or malformed. Absent is not zero:
+a `null` `attemptCount` or `fallback` means the gateway did not say, not `0` or
+`false`. The top-level `requestId` on the result is kept and equals
+`metadata.requestId`.
+
+`cost` is one of:
+
+- `{ kind: "reported", costUsd, pricingSource, toolCostUsd }`: the gateway's
+  six-decimal USD strings, kept as strings. `"0.000000"` is a known zero cost.
+  `toolCostUsd` is `null` when the gateway did not send one.
+- `{ kind: "not_reported" }`: the response carried no inline cost. This is not
+  the same as unpriced. The model may be unpriced, the cost may not have been
+  attached, the stream may have ended early, or the server may not be an Otari
+  gateway.
+
+With `stream: true`, the result is still an async iterable. Its `metadata`
+header fields (and `requestId`) are available as soon as the call resolves,
+before you iterate over any events. `metadata.cost` stays `not_reported` until
+the terminal usage event (the Chat chunk with `usage`, the Messages
+`message_delta`, or the Responses `response.completed`), so read it after
+draining the stream. A stream that errors or that you close early stays
+`not_reported`.
+
+To recover the cost of a request after an error or an interrupted stream, look
+up its request ID with
+[`GET /api/v1/usage/requests/{request_id}`](https://github.com/mozilla-ai/otari/blob/main/docs/api-reference.md)
+(requires the `usage:read` scope). A 404 there can mean the request is not
+settled yet, unknown, or not visible to your key.
+
+**Browsers:** for cross-origin requests the gateway only exposes
+`Otari-Deployment-Paid` and `Otari-Error-Code` through CORS, so a browser
+caller on another origin gets `null` for `requestId`, `provider`, `model`,
+`attemptCount`, `fallback`, and `durationMs`. Inline `cost` comes from the
+response body and is unaffected.
 
 ### Embeddings
 
