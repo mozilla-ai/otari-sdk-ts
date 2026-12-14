@@ -560,6 +560,25 @@ describe("OtariClient.countTokens", () => {
 });
 
 describe("OtariClient.moderation", () => {
+  it("exposes the documented moderation fields alongside the generated aliases", async () => {
+    const decision = {
+      flagged: false,
+      categories: { violence: false },
+      category_scores: { violence: 0.1 },
+      category_applied_input_types: { violence: ["text"] },
+      provider_raw: { label: "safe" },
+    };
+    const mock = jsonFetch(200, { ...MODERATION_RESPONSE, results: [decision] });
+    const client = new OtariClient({ apiBase: "http://localhost:8000", fetch: mock.fetch });
+    const result = await client.moderation({ model: "m", input: "text", includeRaw: true });
+    expect(result.results[0]).toMatchObject({
+      ...decision,
+      providerRaw: decision.provider_raw,
+      categoryScores: decision.category_scores,
+      categoryAppliedInputTypes: decision.category_applied_input_types,
+    });
+  });
+
   it("returns a typed moderation response", async () => {
     const mock = jsonFetch(200, MODERATION_RESPONSE);
     const client = new OtariClient({
