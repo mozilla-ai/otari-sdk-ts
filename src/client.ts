@@ -239,7 +239,10 @@ export class OtariClient {
     // Control-plane (management) auth: `Authorization: Bearer <admin/master
     // key>`, distinct from the `Otari-Key` virtual key. In platform mode the
     // platform token doubles as that bearer.
-    this.adminToken = options.adminKey ?? process.env[ENV_ADMIN_KEY] ?? platformToken;
+    this.adminToken =
+      options.adminKey ??
+      process.env[ENV_ADMIN_KEY] ??
+      (this.platformMode ? platformToken : undefined);
 
     // One shared fetch implementation across the generated core, the streaming
     // shim, and the control-plane — the single seam tests mock.
