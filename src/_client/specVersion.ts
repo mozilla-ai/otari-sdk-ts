@@ -1,1 +1,1 @@
-export const SPEC_VERSION = "0.73.0";
+export const SPEC_VERSION = "0.0.0-dev";
