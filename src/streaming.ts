@@ -34,7 +34,13 @@
 
 import { type ChatCompletionChunk, ChatCompletionChunkFromJSON } from "./_client/index.js";
 import { StreamError } from "./errors.js";
-import { REQUEST_ID_HEADER } from "./responseMetadata.js";
+import {
+  COST_NOT_REPORTED,
+  costFromUsage,
+  headerMetadata,
+  type ResponseCost,
+  type ResponseMetadata,
+} from "./responseMetadata.js";
 
 export type StreamKind = "chat" | "responses" | "messages";
 
@@ -71,12 +77,31 @@ const RESPONSES_TERMINAL_TYPES = new Set([
  * abort error; leaving the loop early (`break`) cancels the body silently.
  */
 export class Stream<Item> implements AsyncIterable<Item> {
+  /**
+   * Gateway metadata for this stream. The header fields are set when the
+   * stream opens. `cost` stays `not_reported` until the terminal usage event
+   * arrives, and stays `not_reported` if the stream errors or is closed first.
+   */
+  readonly metadata: ResponseMetadata;
+
   constructor(
     private iterator: () => AsyncIterator<Item>,
     readonly controller: AbortController,
     /** Gateway request ID, or null when the response did not include one. */
     readonly requestId: string | null = null,
-  ) {}
+    metadata?: ResponseMetadata,
+  ) {
+    this.metadata = metadata ?? {
+      requestId,
+      provider: null,
+      model: null,
+      attemptCount: null,
+      durationMs: null,
+      fallback: null,
+      deploymentPaid: null,
+      cost: COST_NOT_REPORTED,
+    };
+  }
 
   static fromSSEResponse<Item>(
     response: Response,
@@ -84,6 +109,13 @@ export class Stream<Item> implements AsyncIterable<Item> {
     kind: StreamKind,
   ): Stream<Item> {
     let consumed = false;
+    let cost: ResponseCost = COST_NOT_REPORTED;
+    const metadata: ResponseMetadata = Object.freeze({
+      ...headerMetadata(response.headers),
+      get cost(): ResponseCost {
+        return cost;
+      },
+    });
 
     async function* iterator(): AsyncGenerator<Item, void, undefined> {
       if (consumed) {
@@ -118,6 +150,11 @@ export class Stream<Item> implements AsyncIterable<Item> {
               completed = true;
               break;
             }
+            const usage = terminalUsage(kind, step.event);
+            if (usage !== undefined) {
+              const reported = costFromUsage(usage);
+              if (reported.kind === "reported") cost = reported;
+            }
             yield step.value as Item;
             if (terminal.stop) {
               completed = true;
@@ -139,7 +176,7 @@ export class Stream<Item> implements AsyncIterable<Item> {
       }
     }
 
-    return new Stream(iterator, controller, response.headers.get(REQUEST_ID_HEADER));
+    return new Stream(iterator, controller, metadata.requestId, metadata);
   }
 
   [Symbol.asyncIterator](): AsyncIterator<Item> {
@@ -157,7 +194,8 @@ interface TerminalState {
 
 const SKIP = Symbol("skip");
 const DONE = Symbol("done");
-type Step = typeof SKIP | typeof DONE | { value: unknown };
+/** A chunk to yield, with the raw parsed event it came from. */
+type Step = typeof SKIP | typeof DONE | { value: unknown; event: Record<string, unknown> };
 
 /**
  * Turn one decoded SSE event into a step: skip it, end the stream, or yield a
@@ -191,7 +229,7 @@ function interpretEvent(kind: StreamKind, sse: ServerSentEvent, terminal: Termin
 
   if (kind === "chat") {
     if (hasFinishReason(event)) terminal.finished = true;
-    return { value: ChatCompletionChunkFromJSON(event) };
+    return { value: ChatCompletionChunkFromJSON(event), event };
   }
   if (kind === "messages") {
     if (event.type === "ping") return SKIP;
@@ -199,7 +237,21 @@ function interpretEvent(kind: StreamKind, sse: ServerSentEvent, terminal: Termin
   } else if (typeof event.type === "string" && RESPONSES_TERMINAL_TYPES.has(event.type)) {
     terminal.finished = terminal.stop = true;
   }
-  return { value: event };
+  return { value: event, event };
+}
+
+/**
+ * Return the raw `usage` of the terminal usage event for `kind`, or undefined
+ * when `event` is not that event: the Chat chunk's `usage`, the Messages
+ * `message_delta` `usage`, or the Responses `response.completed`
+ * `response.usage`.
+ */
+function terminalUsage(kind: StreamKind, event: Record<string, unknown>): unknown {
+  if (kind === "chat") return event.usage ?? undefined;
+  if (kind === "messages") return event.type === "message_delta" ? event.usage : undefined;
+  if (event.type !== "response.completed") return undefined;
+  const response = event.response as { usage?: unknown } | null | undefined;
+  return response && typeof response === "object" ? response.usage : undefined;
 }
 
 /**
