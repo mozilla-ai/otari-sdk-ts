@@ -1233,11 +1233,13 @@ describe("OtariClient.controlPlane", () => {
     expect(mock.last.headers.authorization).toBe("Bearer env-admin");
   });
 
-  it("requires an admin credential", () => {
+  it("names the required self-hosted control-plane credentials", () => {
     delete process.env.OTARI_AI_TOKEN;
     delete process.env.OTARI_ADMIN_KEY;
     const client = new OtariClient({ apiBase: "http://localhost:8000", apiKey: "vk" });
-    expect(() => client.controlPlane).toThrow(/admin credential/);
+    expect(() => client.controlPlane).toThrow(
+      /^For self-hosted control-plane access, set adminKey or OTARI_ADMIN_KEY to the gateway master key\. Only platform mode can use the platform token for management\.$/,
+    );
   });
 
   it("is available with an admin key and exposes the API accessors", () => {
