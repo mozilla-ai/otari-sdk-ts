@@ -19,6 +19,16 @@ import {
     HTTPValidationErrorToJSON,
 } from '../models/HTTPValidationError.js';
 import {
+    type ReceiptDetail,
+    ReceiptDetailFromJSON,
+    ReceiptDetailToJSON,
+} from '../models/ReceiptDetail.js';
+import {
+    type ReceiptList,
+    ReceiptListFromJSON,
+    ReceiptListToJSON,
+} from '../models/ReceiptList.js';
+import {
     type TaskContextRecorded,
     TaskContextRecordedFromJSON,
     TaskContextRecordedToJSON,
@@ -29,6 +39,24 @@ import {
     TaskContextReportToJSON,
 } from '../models/TaskContextReport.js';
 
+export interface ReceiptsListReceiptsRequest {
+    startDate?: Date | null;
+    endDate?: Date | null;
+    userId?: Array<string> | null;
+    workspaceId?: string | null;
+    skip?: number;
+    limit?: number;
+}
+
+export interface ReceiptsReadReceiptRequest {
+    repo: string;
+    branch: string;
+    startDate?: Date | null;
+    endDate?: Date | null;
+    userId?: Array<string> | null;
+    workspaceId?: string | null;
+}
+
 export interface ReceiptsReportTaskContextRequest {
     taskContextReport: TaskContextReport;
 }
@@ -37,6 +65,162 @@ export interface ReceiptsReportTaskContextRequest {
  * 
  */
 export class ReceiptsApi extends runtime.BaseAPI {
+
+    /**
+     * Creates request options for receiptsListReceipts without sending the request
+     */
+    async receiptsListReceiptsRequestOpts(requestParameters: ReceiptsListReceiptsRequest): Promise<runtime.RequestOpts> {
+        const queryParameters: any = {};
+
+        if (requestParameters['startDate'] != null) {
+            queryParameters['start_date'] = (requestParameters['startDate'] as any).toISOString();
+        }
+
+        if (requestParameters['endDate'] != null) {
+            queryParameters['end_date'] = (requestParameters['endDate'] as any).toISOString();
+        }
+
+        if (requestParameters['userId'] != null) {
+            queryParameters['user_id'] = requestParameters['userId'];
+        }
+
+        if (requestParameters['workspaceId'] != null) {
+            queryParameters['workspace_id'] = requestParameters['workspaceId'];
+        }
+
+        if (requestParameters['skip'] != null) {
+            queryParameters['skip'] = requestParameters['skip'];
+        }
+
+        if (requestParameters['limit'] != null) {
+            queryParameters['limit'] = requestParameters['limit'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.apiKey) {
+            headerParameters["x-api-key"] = await this.configuration.apiKey("x-api-key"); // XApiKeyAuth authentication
+        }
+
+        if (this.configuration && this.configuration.apiKey) {
+            headerParameters["Otari-Key"] = await this.configuration.apiKey("Otari-Key"); // ApiKeyAuth authentication
+        }
+
+
+        let urlPath = `/api/v1/organizations/me/receipts`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * What each Git branch cost, dearest first, within what the caller\'s membership lets them see.  A branch\'s cost is the usage of every agent session that reported working on it, from that report until the session\'s next one. What a session used before its first report counts toward its first branch. Usage outside a session, usage imported from elsewhere, and sessions that reported nothing are in no receipt, so the receipts need not add up to the spend. With no dates, the last 30 days. `has_more` says a further page follows this one.
+     * List Receipts
+     */
+    async receiptsListReceiptsRaw(requestParameters: ReceiptsListReceiptsRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ReceiptList>> {
+        const requestOptions = await this.receiptsListReceiptsRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => ReceiptListFromJSON(jsonValue));
+    }
+
+    /**
+     * What each Git branch cost, dearest first, within what the caller\'s membership lets them see.  A branch\'s cost is the usage of every agent session that reported working on it, from that report until the session\'s next one. What a session used before its first report counts toward its first branch. Usage outside a session, usage imported from elsewhere, and sessions that reported nothing are in no receipt, so the receipts need not add up to the spend. With no dates, the last 30 days. `has_more` says a further page follows this one.
+     * List Receipts
+     */
+    async receiptsListReceipts(requestParameters: ReceiptsListReceiptsRequest = {}, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ReceiptList> {
+        const response = await this.receiptsListReceiptsRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * Creates request options for receiptsReadReceipt without sending the request
+     */
+    async receiptsReadReceiptRequestOpts(requestParameters: ReceiptsReadReceiptRequest): Promise<runtime.RequestOpts> {
+        if (requestParameters['repo'] == null) {
+            throw new runtime.RequiredError(
+                'repo',
+                'Required parameter "repo" was null or undefined when calling receiptsReadReceipt().'
+            );
+        }
+
+        if (requestParameters['branch'] == null) {
+            throw new runtime.RequiredError(
+                'branch',
+                'Required parameter "branch" was null or undefined when calling receiptsReadReceipt().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        if (requestParameters['repo'] != null) {
+            queryParameters['repo'] = requestParameters['repo'];
+        }
+
+        if (requestParameters['branch'] != null) {
+            queryParameters['branch'] = requestParameters['branch'];
+        }
+
+        if (requestParameters['startDate'] != null) {
+            queryParameters['start_date'] = (requestParameters['startDate'] as any).toISOString();
+        }
+
+        if (requestParameters['endDate'] != null) {
+            queryParameters['end_date'] = (requestParameters['endDate'] as any).toISOString();
+        }
+
+        if (requestParameters['userId'] != null) {
+            queryParameters['user_id'] = requestParameters['userId'];
+        }
+
+        if (requestParameters['workspaceId'] != null) {
+            queryParameters['workspace_id'] = requestParameters['workspaceId'];
+        }
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        if (this.configuration && this.configuration.apiKey) {
+            headerParameters["x-api-key"] = await this.configuration.apiKey("x-api-key"); // XApiKeyAuth authentication
+        }
+
+        if (this.configuration && this.configuration.apiKey) {
+            headerParameters["Otari-Key"] = await this.configuration.apiKey("Otari-Key"); // ApiKeyAuth authentication
+        }
+
+
+        let urlPath = `/api/v1/organizations/me/receipts/detail`;
+
+        return {
+            path: urlPath,
+            method: 'GET',
+            headers: headerParameters,
+            query: queryParameters,
+        };
+    }
+
+    /**
+     * One branch\'s cost by model and by agent session, within what the caller\'s membership lets them see.  A query parameter names the branch rather than a path segment, because a branch name holds slashes. A branch with no usage row in scope answers 404, whether or not it exists elsewhere; a branch whose usage cost nothing is still answered.
+     * Read Receipt
+     */
+    async receiptsReadReceiptRaw(requestParameters: ReceiptsReadReceiptRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ReceiptDetail>> {
+        const requestOptions = await this.receiptsReadReceiptRequestOpts(requestParameters);
+        const response = await this.request(requestOptions, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => ReceiptDetailFromJSON(jsonValue));
+    }
+
+    /**
+     * One branch\'s cost by model and by agent session, within what the caller\'s membership lets them see.  A query parameter names the branch rather than a path segment, because a branch name holds slashes. A branch with no usage row in scope answers 404, whether or not it exists elsewhere; a branch whose usage cost nothing is still answered.
+     * Read Receipt
+     */
+    async receiptsReadReceipt(requestParameters: ReceiptsReadReceiptRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ReceiptDetail> {
+        const response = await this.receiptsReadReceiptRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
 
     /**
      * Creates request options for receiptsReportTaskContext without sending the request
