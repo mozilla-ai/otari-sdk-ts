@@ -30,10 +30,17 @@
  * - End of body without either throws a truncation {@link StreamError}.
  * - The body is cancelled on every exit path: completion, error, or the
  *   consumer leaving the loop early.
+ *
+ * Cancellation and deadlines (see `./deadline`): leaving the loop early
+ * (`break` / `return()`) is the only silent ending. An abort of
+ * `stream.controller` or of the caller's `signal` throws the signal's reason
+ * unchanged, and the `idle` timer, re-armed for every read and cleared by any
+ * received bytes, throws a {@link RequestTimeoutError}.
  */
 
 import { type ChatCompletionChunk, ChatCompletionChunkFromJSON } from "./_client/index.js";
-import { StreamError } from "./errors.js";
+import { transportTimeout } from "./deadline.js";
+import { RequestTimeoutError, StreamError } from "./errors.js";
 import {
   COST_NOT_REPORTED,
   costFromUsage,
@@ -43,6 +50,22 @@ import {
 } from "./responseMetadata.js";
 
 export type StreamKind = "chat" | "responses" | "messages";
+
+/** Cancellation and deadline settings for one stream. */
+export interface StreamOptions {
+  /** Longest gap between received byte chunks, in ms; unset or null disables it. */
+  idleMs?: number | null;
+  /** The caller's signal; its reason wins over every other abort source. */
+  signal?: AbortSignal;
+  /** Called once when iteration ends, on every exit path. */
+  onClose?: () => void;
+}
+
+/**
+ * Abort reason used when the consumer leaves the loop early, so that ending is
+ * never mistaken for a caller abort or a timeout.
+ */
+const CONSUMER_CLOSED = Symbol("otari.consumerClosed");
 
 /** A decoded Server-Sent Event, mirroring openai's `ServerSentEvent`. */
 export interface ServerSentEvent {
@@ -73,8 +96,9 @@ const RESPONSES_TERMINAL_TYPES = new Set([
  *
  * Mirrors openai's `Stream` class: it lazily consumes `response.body` exactly
  * once, applies the terminal rules described above, and exposes an
- * `AbortController`. Calling `controller.abort()` stops the stream with an
- * abort error; leaving the loop early (`break`) cancels the body silently.
+ * `AbortController`. Calling `controller.abort(reason)` stops the stream and
+ * throws `reason` (an `AbortError` by default) from the loop; leaving the loop
+ * early (`break`) cancels the body silently.
  */
 export class Stream<Item> implements AsyncIterable<Item> {
   /**
@@ -107,7 +131,9 @@ export class Stream<Item> implements AsyncIterable<Item> {
     response: Response,
     controller: AbortController,
     kind: StreamKind,
+    options: StreamOptions = {},
   ): Stream<Item> {
+    const { idleMs, signal: callerSignal, onClose } = options;
     let consumed = false;
     let cost: ResponseCost = COST_NOT_REPORTED;
     const metadata: ResponseMetadata = Object.freeze({
@@ -127,6 +153,7 @@ export class Stream<Item> implements AsyncIterable<Item> {
 
       const body = response.body;
       if (!body) {
+        onClose?.();
         controller.abort();
         throw new StreamError({ message: NO_BODY_MESSAGE });
       }
@@ -134,12 +161,14 @@ export class Stream<Item> implements AsyncIterable<Item> {
       const reader = body.getReader();
       const decoder = new SSEEventDecoder();
       const terminal: TerminalState = { finished: false, stop: false };
+      const read = { controller, callerSignal, idleMs: idleMs ?? null };
       let eof = false;
       let completed = false;
+      let failed = false;
 
       try {
         while (!completed) {
-          const result = await readChunk(reader, controller.signal);
+          const result = await readChunk(reader, read);
           const events = result.done ? decoder.end() : decoder.push(result.value);
           eof = result.done;
 
@@ -167,12 +196,17 @@ export class Stream<Item> implements AsyncIterable<Item> {
             completed = true;
           }
         }
+      } catch (e) {
+        failed = true;
+        throw e;
       } finally {
+        onClose?.();
         // Release the body on every exit path. Cancelling also settles a read
         // still pending after an abort; failures here have nothing to report.
         if (!eof) reader.cancel().catch(() => {});
         // On an error or an early `break`, also abort the underlying request.
-        if (!completed) controller.abort();
+        // An early `break` is marked so it can never read as a caller abort.
+        if (!completed) controller.abort(failed ? undefined : CONSUMER_CLOSED);
       }
     }
 
@@ -289,42 +323,60 @@ function hasFinishReason(data: Record<string, unknown>): boolean {
   );
 }
 
+/** What a read races against. */
+interface ReadContext {
+  controller: AbortController;
+  callerSignal: AbortSignal | undefined;
+  idleMs: number | null;
+}
+
 /**
- * Read one chunk, racing the read against `signal`. An abort rejects with the
- * signal's reason (an `AbortError` by default) even when the body ignores the
- * signal; other failures become a {@link StreamError}.
+ * Read one chunk, racing the read against the stream's signal. The idle timer
+ * runs only while a read is pending and stops on any received bytes, so a slow
+ * consumer never counts as an idle stream. Failures are classified by
+ * {@link readError}.
  */
 async function readChunk(
   reader: ReadableStreamDefaultReader<Uint8Array>,
-  signal: AbortSignal,
+  ctx: ReadContext,
 ): Promise<ReadableStreamReadResult<Uint8Array>> {
+  const { controller, idleMs } = ctx;
+  const signal = controller.signal;
   let onAbort = () => {};
   const aborted = new Promise<never>((_, reject) => {
-    onAbort = () => reject(abortReason(signal));
+    onAbort = () => reject(signal.reason);
   });
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    if (signal.aborted) throw abortReason(signal);
+    if (signal.aborted) throw signal.reason;
     signal.addEventListener("abort", onAbort, { once: true });
+    if (idleMs) {
+      timer = setTimeout(() => {
+        controller.abort(new RequestTimeoutError({ phase: "idle", timeoutMs: idleMs }));
+      }, idleMs);
+    }
     return await Promise.race([reader.read(), aborted]);
   } catch (e) {
-    throw readError(e);
+    throw readError(e, ctx);
   } finally {
+    clearTimeout(timer);
     signal.removeEventListener("abort", onAbort);
   }
 }
 
-function abortReason(signal: AbortSignal): unknown {
-  return signal.reason instanceof Error
-    ? signal.reason
-    : new DOMException("The stream was aborted", "AbortError");
-}
-
 /**
- * Classify a read failure: an `AbortError` is rethrown unchanged so a caller
- * abort stays an abort; a `TimeoutError` and any transport failure become a
- * {@link StreamError} carrying the original error.
+ * Classify a read failure, in order: the caller's signal reason; the stream
+ * signal's reason (a `stream.controller.abort(reason)` or the idle timer);
+ * an undici body timeout, as an idle {@link RequestTimeoutError}; an
+ * `AbortError`, unchanged; anything else, as a {@link StreamError} carrying the
+ * original error.
  */
-function readError(e: unknown): unknown {
+function readError(e: unknown, ctx: ReadContext): unknown {
+  if (ctx.callerSignal?.aborted) return ctx.callerSignal.reason;
+  const signal = ctx.controller.signal;
+  if (signal.aborted && signal.reason !== CONSUMER_CLOSED) return signal.reason;
+  const timeout = transportTimeout(e, "idle");
+  if (timeout) return timeout;
   const name = e instanceof Error ? e.name : undefined;
   if (name === "AbortError") return e;
   return new StreamError({

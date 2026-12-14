@@ -203,3 +203,48 @@ export class UnsupportedCapabilityError extends OtariError {
     this.provider = options.provider;
   }
 }
+
+/** Which SDK timeout fired: see {@link RequestTimeoutError}. */
+export type RequestTimeoutPhase = "connect" | "headers" | "total" | "idle";
+
+const PHASE_DESCRIPTIONS: Record<RequestTimeoutPhase, string> = {
+  connect: "while connecting",
+  headers: "waiting for response headers",
+  total: "before the response completed",
+  idle: "waiting for more stream data",
+};
+
+/**
+ * Raised when an SDK-enforced timeout fires (the `timeout` client or per-call
+ * option), or when the platform's own transport timeout fires on a request the
+ * SDK did not bound (for example undici's default header or body timeout).
+ *
+ * `phase` names the timer: `total` (non-streaming request start to body read),
+ * `headers` (streaming request start to response headers), `idle` (gap between
+ * received stream bytes), or `connect` (only reported for a transport connect
+ * timeout; the SDK has no connect knob). `timeoutMs` is the configured
+ * duration, or null when the timeout came from the transport.
+ *
+ * This is distinct from {@link GatewayTimeoutError}, which is the gateway's
+ * HTTP 504 answer, and from a caller's own `AbortSignal`, whose `reason` is
+ * thrown unchanged.
+ */
+export class RequestTimeoutError extends OtariError {
+  static override defaultMessage = "The request timed out";
+
+  readonly phase: RequestTimeoutPhase;
+  readonly timeoutMs: number | null;
+
+  constructor(
+    options: OtariErrorOptions & { phase: RequestTimeoutPhase; timeoutMs?: number | null },
+  ) {
+    const timeoutMs = options.timeoutMs ?? null;
+    const after = timeoutMs === null ? "" : ` after ${timeoutMs} ms`;
+    super({
+      ...options,
+      message: options.message ?? `request timed out ${PHASE_DESCRIPTIONS[options.phase]}${after}`,
+    });
+    this.phase = options.phase;
+    this.timeoutMs = timeoutMs;
+  }
+}

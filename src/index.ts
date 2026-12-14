@@ -27,8 +27,10 @@
  */
 export { SPEC_VERSION } from "./_client/specVersion.js";
 export { OtariClient } from "./client.js";
+export type { ControlPlaneRequestOptions } from "./controlPlane.js";
 export { ControlPlane } from "./controlPlane.js";
-export type { OtariErrorOptions } from "./errors.js";
+export type { RequestOptions, Timeouts } from "./deadline.js";
+export type { OtariErrorOptions, RequestTimeoutPhase } from "./errors.js";
 export {
   AuthenticationError,
   BatchNotCompleteError,
@@ -41,6 +43,7 @@ export {
   ProviderSetupError,
   RateLimitError,
   RedirectError,
+  RequestTimeoutError,
   StreamError,
   UnsupportedCapabilityError,
   UpstreamProviderError,

@@ -18,6 +18,7 @@ import {
   PermissionDeniedError,
   ProviderSetupError,
   RateLimitError,
+  RequestTimeoutError,
   StreamError,
   UpstreamProviderError,
 } from "../../../src/index.js";
@@ -45,8 +46,11 @@ export function kindsOf(error: unknown): Set<string> {
   const kinds = new Set<string>();
   const name = error instanceof Error ? error.name : undefined;
 
+  // A caller abort is `cancelled`; a caller deadline (the native TimeoutError
+  // from AbortSignal.timeout) and an SDK timeout are both `timeout`.
   if (name === "AbortError") kinds.add("cancelled");
   else if (name === "TimeoutError") kinds.add("timeout");
+  else if (error instanceof RequestTimeoutError) kinds.add("timeout");
   else if (error instanceof StreamError) {
     kinds.add(TRUNCATED_RE.test(error.message) ? "stream_truncated" : "stream_error");
   } else if (error instanceof BudgetExceededError) {

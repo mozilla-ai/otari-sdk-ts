@@ -130,8 +130,9 @@ for await (const chunk of stream) {
 A failure after the stream has started throws a `StreamError` from the loop: an
 error event from the gateway (its `message`, plus `code` when sent), a stream that
 ends before its terminal event (truncated), or a failed body read. Leaving the loop
-early with `break` cancels the request silently; calling `stream.controller.abort()`
-ends the loop with an `AbortError`.
+early with `break` cancels the request silently; calling `stream.controller.abort(reason)`
+ends the loop by throwing `reason` (an `AbortError` by default). See
+[Timeouts and cancellation](#timeouts-and-cancellation) for deadlines.
 
 ### Responses API
 
@@ -324,6 +325,74 @@ await client.cancelBatch(batch.id, batch.provider);
 
 `retrieveBatchResults` throws `BatchNotCompleteError` (HTTP 409) if the batch is not yet complete.
 
+### Timeouts and cancellation
+
+No timeout is applied unless you set one. There are three independent timers,
+all in milliseconds:
+
+| Timer | Applies to | Measured from, to |
+|-------|------------|-------------------|
+| `total` | non-streaming calls | request start, until the response body is read |
+| `headers` | streaming calls | request start, until the response headers arrive (defaults to `total`) |
+| `idle` | stream bodies | the last received bytes, until the next received bytes |
+
+`total` never bounds a stream body, so a long generation is not cut off. To cap a
+whole stream, use your own `AbortSignal` (below).
+
+Set defaults on the client, and override them per call with the trailing
+`options` argument that every method accepts. A number sets `total` and
+`headers`; an object overrides field by field (an unset field inherits, `null`
+disables it); `timeout: null` disables every timer for that call. Zero, negative,
+`NaN`, or infinite durations throw a `RangeError`.
+
+```typescript
+const client = new OtariClient({
+  apiBase: "http://localhost:8000",
+  apiKey: "your-key",
+  timeout: { total: 60_000, headers: 30_000, idle: 60_000 },
+});
+
+// Per call: a longer total for this request only.
+await client.completion({ model, messages }, { timeout: { total: 120_000 } });
+
+// Native cancellation: your own deadline or AbortController.
+const stream = await client.completion(
+  { model, messages, stream: true },
+  { signal: AbortSignal.timeout(300_000) },
+);
+```
+
+The control-plane aliases take the same trailing argument, for example
+`client.controlPlane.keys.get({ keyId }, { timeout: 5_000 })`.
+
+Your `signal` is never overridden: it composes with the SDK timers, and whichever
+fires first wins. If both have fired by the time the SDK checks, your signal wins.
+It stays linked to a stream for the stream's whole lifetime.
+
+| Source | What is thrown |
+|--------|----------------|
+| An SDK timer (`total`, `headers`, `idle`) | `RequestTimeoutError`, with `phase` and `timeoutMs` |
+| A transport timeout the SDK did not set (for example undici's own header or body timeout) | `RequestTimeoutError`, with the inferred `phase` and `timeoutMs: null` |
+| Your `signal` | `signal.reason`, unchanged (for `AbortSignal.timeout()`, the native `TimeoutError` `DOMException`) |
+| `stream.controller.abort(reason)` | `reason`, unchanged (an `AbortError` by default) |
+| Leaving a `for await` loop early (`break`, `return`) | nothing: the request is cancelled silently |
+| A gateway HTTP 504 | `GatewayTimeoutError`, unchanged; never a `RequestTimeoutError` |
+
+An SDK timer or abort that fires mid-stream always throws from the loop; it never
+looks like a normal end.
+
+Guidance:
+
+- The gateway sends a keepalive on idle streams every 15 s by default (a
+  `: keepalive` comment, or a `ping` event on `/messages`), and those bytes reset
+  `idle`. Set `idle` to at least 30 s (60 s is a good default) so a slow first
+  token is not reported as an idle stream.
+- Cancelling stops further generation, but work the provider already did before
+  the cancel may still be charged.
+- There is no connect timeout knob: `fetch` exposes no hook for it. To bound
+  connection setup, pass a custom `fetch` (for example one using an undici
+  `Agent` with `connect: { timeout }`) as the `fetch` client option.
+
 ### Error handling
 
 HTTP errors are mapped to typed exceptions in both auth modes. The gateway sends a stable error
@@ -379,7 +448,7 @@ Any other code falls back to the status table below, with `code` still set.
 | 424 | `ProviderSetupError` | Gateway setup is missing (the gateway uses 424 only for setup failures) |
 | 429 | `RateLimitError` | Rate limit exceeded (includes `retryAfter`) |
 | 502 | `UpstreamProviderError` | Upstream provider unreachable |
-| 504 | `GatewayTimeoutError` | Gateway timed out waiting for provider |
+| 504 | `GatewayTimeoutError` | Gateway timed out waiting for provider (an SDK-side timeout is a `RequestTimeoutError` instead; see [Timeouts and cancellation](#timeouts-and-cancellation)) |
 | 301, 302, 303, 307, 308 | `RedirectError` | Gateway answered with a redirect (includes `location`). The SDK never follows one, because the request carries credentials; set `apiBase` to the address the gateway answers on |
 
 ## Development

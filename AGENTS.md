@@ -29,7 +29,14 @@ together before changing request behavior.
     `moderation`, `rerank`, `listModels`, batch operations, and a `controlPlane` accessor.
   - `streaming.ts`: SSE shim (a faithful port of the openai SDK's `LineDecoder` / `SSEDecoder`).
     The generated core cannot stream; this returns `AsyncIterable<ChatCompletionChunk>` for chat
-    and raw JSON for responses/messages, with abort-on-break and `[DONE]` handling.
+    and raw JSON for responses/messages, with abort-on-break and `[DONE]` handling. `break` is
+    the only silent ending; a controller or caller abort throws the signal's reason, and the
+    `idle` timer (re-armed per read, so any received bytes reset it) throws `RequestTimeoutError`.
+  - `deadline.ts`: timeout layering (`total`/`headers`/`idle`, client then per-call `options`)
+    and the `Deadline` scope that links a caller `AbortSignal` with an SDK timer. Every public
+    method takes a trailing `options?: RequestOptions`; generated-core calls receive the signal
+    through the generated `initOverrides` argument. A caller abort throws `signal.reason`
+    unchanged; an SDK timer throws `RequestTimeoutError` (never `GatewayTimeoutError`).
   - `mapError.ts`: maps HTTP status + detail strings to the typed error hierarchy; handles both
     the generated `ResponseError` and a raw `fetch` `Response`.
   - `errors.ts`: `OtariError` base + typed subclasses.
