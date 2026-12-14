@@ -19,7 +19,10 @@ import {
   AuthenticationError,
   BatchNotCompleteError,
   BudgetExceededError,
+  ConnectionError,
   GatewayTimeoutError,
+  IdempotencyInFlightError,
+  IdempotencyKeyReusedError,
   InsufficientFundsError,
   ModelNotFoundError,
   OtariError,
@@ -79,6 +82,24 @@ const KNOWN_CODES: Record<string, CodeKind> = {
   model_not_found: "model_not_found",
   invalid_model: "model_not_found",
 };
+
+/**
+ * The gateway's fixed 422 detail for a key reused with a different request
+ * (`IDEMPOTENCY_KEY_REUSED_DETAIL`). It carries no dedicated error code.
+ */
+const KEY_REUSED_PHRASE = "already used for a different request";
+
+const NON_NEGATIVE_INTEGER_RE = /^\d+$/;
+
+/**
+ * What the caller knows about the request that failed. Only the buffered chat
+ * completions, messages, and responses calls set it; every other call maps as
+ * before.
+ */
+export interface ErrorContext {
+  /** The request sent an `Idempotency-Key` to chat completions, messages, or responses. */
+  idempotencyKeySent?: boolean;
+}
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
@@ -176,6 +197,13 @@ interface MappedErrorInput {
   budgetScope?: string;
   endUser?: string;
   endUserBudget?: string;
+  context?: ErrorContext;
+}
+
+function parseRetryAfterSeconds(value: string | undefined): number | undefined {
+  if (value === undefined || !NON_NEGATIVE_INTEGER_RE.test(value.trim())) return undefined;
+  const seconds = Number(value.trim());
+  return Number.isSafeInteger(seconds) ? seconds : undefined;
 }
 
 /**
@@ -227,6 +255,22 @@ function buildError(input: MappedErrorInput): OtariError {
       return new ModelNotFoundError(base);
   }
 
+  // Idempotency outcomes, only for a keyed chat/messages/responses request. A
+  // 409 there is the in-flight answer (batch 409s come from /batches routes,
+  // which never carry a key); a 422 is key reuse only when the gateway's
+  // fixed sentence says so, so validation 422s keep the status fallback.
+  if (input.context?.idempotencyKeySent) {
+    if (status === 409) {
+      return new IdempotencyInFlightError({
+        ...base,
+        retryAfter: parseRetryAfterSeconds(retryAfter),
+      });
+    }
+    if (status === 422 && detail.includes(KEY_REUSED_PHRASE)) {
+      return new IdempotencyKeyReusedError(base);
+    }
+  }
+
   switch (status) {
     case 401:
     case 403:
@@ -263,7 +307,11 @@ function headerGet(headers: Headers | undefined, name: string): string | undefin
  * Map a raw failed `fetch` `Response` (status + headers + body) to a typed
  * otari error. Used by the streaming shim and the raw-fetch helpers.
  */
-export async function mapResponse(response: Response, originalError?: Error): Promise<OtariError> {
+export async function mapResponse(
+  response: Response,
+  originalError?: Error,
+  context?: ErrorContext,
+): Promise<OtariError> {
   if (isRedirect(response)) {
     const location = headerGet(response.headers, "location");
     return new RedirectError({
@@ -296,6 +344,7 @@ export async function mapResponse(response: Response, originalError?: Error): Pr
     budgetScope: headerGet(response.headers, BUDGET_SCOPE_HEADER),
     endUser: typeof endUser === "string" ? endUser : undefined,
     endUserBudget: headerGet(response.headers, END_USER_BUDGET_HEADER),
+    context,
   });
 }
 
@@ -306,13 +355,71 @@ export async function mapResponse(response: Response, originalError?: Error): Pr
  * field. Anything that isn't a recognizable `ResponseError` (network failure,
  * `RequiredError`, etc.) is returned unchanged so it propagates as-is.
  */
-export async function mapError(error: unknown): Promise<unknown> {
+export async function mapError(error: unknown, context?: ErrorContext): Promise<unknown> {
   if (error && typeof error === "object" && "response" in error) {
     const response = (error as { response: unknown }).response;
     if (response instanceof Response) {
       const originalError = error instanceof Error ? error : undefined;
-      return mapResponse(response, originalError);
+      return mapResponse(response, originalError, context);
     }
   }
   return error;
+}
+
+/** Node/undici and system error codes for a connection that failed or dropped. */
+const NETWORK_ERROR_CODES = new Set([
+  "ECONNRESET",
+  "ECONNREFUSED",
+  "ECONNABORTED",
+  "EPIPE",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "ENETUNREACH",
+  "EHOSTUNREACH",
+  "ENETDOWN",
+  "ETIMEDOUT",
+  "UND_ERR_SOCKET",
+  "UND_ERR_CLOSED",
+  "UND_ERR_DESTROYED",
+]);
+
+/** Messages `fetch` uses for a network failure (Node, Chromium, Firefox, Safari). */
+const FETCH_FAILURE_MESSAGES = new Set([
+  "fetch failed",
+  "terminated",
+  "Failed to fetch",
+  "NetworkError when attempting to fetch resource.",
+  "Load failed",
+]);
+
+function isNetworkFailure(value: object): boolean {
+  // The generated core wraps a rejected fetch in a `FetchError` with no response.
+  if ((value as { name?: unknown }).name === "FetchError" && !("response" in value)) return true;
+  const code = (value as { code?: unknown }).code;
+  if (typeof code === "string" && NETWORK_ERROR_CODES.has(code)) return true;
+  return value instanceof TypeError && FETCH_FAILURE_MESSAGES.has(value.message);
+}
+
+/**
+ * Map a network-level failure (no readable HTTP response) to a
+ * {@link ConnectionError} carrying the original error. Walks a few `cause`
+ * levels, as `fetch` and the generated core wrap the socket error. Returns
+ * undefined for anything else, including mapped gateway errors, so programming
+ * errors are not disguised as connection failures. Timeouts and aborts are
+ * classified before this runs.
+ */
+export function mapConnectionError(error: unknown): ConnectionError | undefined {
+  if (error instanceof OtariError || !(error instanceof Error)) return undefined;
+  let current: unknown = error;
+  for (let depth = 0; depth < 4 && current && typeof current === "object"; depth++) {
+    if (isNetworkFailure(current)) {
+      return new ConnectionError({
+        message: `The connection to the gateway failed: ${error.message}`,
+        originalError: error,
+        providerName: PROVIDER_NAME,
+      });
+    }
+    current = (current as { cause?: unknown }).cause;
+  }
+  return undefined;
 }

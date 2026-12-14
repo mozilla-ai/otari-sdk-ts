@@ -12,6 +12,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  ConnectionError,
   GatewayTimeoutError,
   OtariClient,
   type OtariClientOptions,
@@ -675,11 +676,13 @@ describe("undici transport timeouts", () => {
     expectTimeout(error, "idle", null);
   });
 
-  it("leaves other network failures unchanged", async () => {
+  it("maps other network failures to ConnectionError, not a timeout", async () => {
     const original = new TypeError("fetch failed", { cause: new Error("ECONNREFUSED") });
     const error = await failure(
       clientRejecting(original).completion({ model: "m", messages: MESSAGES }),
     );
-    expect(error).toBe(original);
+    expect(error).toBeInstanceOf(ConnectionError);
+    expect(error).not.toBeInstanceOf(RequestTimeoutError);
+    expect((error as ConnectionError).originalError).toBe(original);
   });
 });

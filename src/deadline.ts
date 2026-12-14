@@ -42,6 +42,22 @@ export interface RequestOptions {
   timeout?: number | Timeouts | null;
 }
 
+/**
+ * Per-call options for the buffered inference calls that support idempotent
+ * replay: `completion`, `response`, and `message`, and their
+ * `withResponseMetadata` variants.
+ */
+export interface InferenceRequestOptions extends RequestOptions {
+  /**
+   * Sent as the `Idempotency-Key` header, never in the body. Resending the
+   * identical request with the same key returns the stored result instead of
+   * running (and billing) it again. Must be 1 to 255 printable ASCII
+   * characters with no leading or trailing space; the SDK never generates one.
+   * Not supported on streaming calls, which reject it before sending.
+   */
+  idempotencyKey?: string;
+}
+
 /** Timers after layering. `undefined` means never set at any layer. */
 export interface ResolvedTimeouts {
   total: number | null | undefined;
