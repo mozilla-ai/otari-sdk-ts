@@ -239,7 +239,10 @@ export class OtariClient {
     // Control-plane (management) auth: `Authorization: Bearer <admin/master
     // key>`, distinct from the `Otari-Key` virtual key. In platform mode the
     // platform token doubles as that bearer.
-    this.adminToken = options.adminKey ?? process.env[ENV_ADMIN_KEY] ?? platformToken;
+    this.adminToken =
+      options.adminKey ??
+      process.env[ENV_ADMIN_KEY] ??
+      (this.platformMode ? platformToken : undefined);
 
     // One shared fetch implementation across the generated core, the streaming
     // shim, and the control-plane — the single seam tests mock.
@@ -266,15 +269,14 @@ export class OtariClient {
   /**
    * Typed client for the management endpoints (keys, users, budgets, pricing, usage).
    *
-   * Requires an admin credential: pass `adminKey` (the gateway master key), set
-   * `OTARI_ADMIN_KEY`, or use `platformToken` (which doubles as the
-   * control-plane bearer in platform mode).
+   * In self-hosted mode, pass the gateway master key as `adminKey` or set
+   * `OTARI_ADMIN_KEY`. Only platform mode can use the platform token for management.
    */
   get controlPlane(): ControlPlane {
     if (!this.adminToken) {
       throw new OtariError({
         message:
-          "control-plane management requires an admin credential; pass adminKey (the gateway master key) or use platformToken",
+          "For self-hosted control-plane access, set adminKey or OTARI_ADMIN_KEY to the gateway master key. Only platform mode can use the platform token for management.",
       });
     }
     this.cachedControlPlane ??= new ControlPlane(

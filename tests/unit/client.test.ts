@@ -1190,11 +1190,56 @@ describe("OtariClient.controlPlane", () => {
     process.env = { ...envBackup };
   });
 
-  it("requires an admin credential", () => {
+  it.each([
+    "env",
+    "option",
+  ])("requires a self-hosted admin key with a platform token from %s", async (source) => {
+    delete process.env.OTARI_AI_TOKEN;
+    delete process.env.OTARI_ADMIN_KEY;
+    if (source === "env") process.env.OTARI_AI_TOKEN = "platform";
+    const mock = jsonFetch(200, []);
+    const options = {
+      apiBase: "http://localhost:8000",
+      apiKey: "virtual",
+      platformToken: source === "option" ? "platform" : undefined,
+      fetch: mock.fetch,
+    };
+    const client = new OtariClient(options);
+    expect(() => client.controlPlane).toThrow(OtariError);
+    expect(mock.calls).toHaveLength(0);
+
+    await new OtariClient({ ...options, adminKey: "admin" }).controlPlane.keys.list();
+    expect(mock.last.headers.authorization).toBe("Bearer admin");
+  });
+
+  it("uses the platform token for platform control-plane requests", async () => {
+    delete process.env.OTARI_ADMIN_KEY;
+    const mock = jsonFetch(200, []);
+    const client = new OtariClient({ platformToken: "platform", fetch: mock.fetch });
+    await client.controlPlane.keys.list();
+    expect(mock.last.headers.authorization).toBe("Bearer platform");
+  });
+
+  it.each(["self-hosted", "platform"])("uses OTARI_ADMIN_KEY in %s mode", async (mode) => {
+    process.env.OTARI_ADMIN_KEY = "env-admin";
+    const mock = jsonFetch(200, []);
+    const client = new OtariClient({
+      apiBase: "http://localhost:8000",
+      apiKey: mode === "self-hosted" ? "virtual" : undefined,
+      platformToken: "platform",
+      fetch: mock.fetch,
+    });
+    await client.controlPlane.keys.list();
+    expect(mock.last.headers.authorization).toBe("Bearer env-admin");
+  });
+
+  it("names the required self-hosted control-plane credentials", () => {
     delete process.env.OTARI_AI_TOKEN;
     delete process.env.OTARI_ADMIN_KEY;
     const client = new OtariClient({ apiBase: "http://localhost:8000", apiKey: "vk" });
-    expect(() => client.controlPlane).toThrow(/admin credential/);
+    expect(() => client.controlPlane).toThrow(
+      /^For self-hosted control-plane access, set adminKey or OTARI_ADMIN_KEY to the gateway master key\. Only platform mode can use the platform token for management\.$/,
+    );
   });
 
   it("is available with an admin key and exposes the API accessors", () => {
