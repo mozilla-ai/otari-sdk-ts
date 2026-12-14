@@ -22,6 +22,8 @@
 
 import { type ChatCompletionChunk, ChatCompletionChunkFromJSON } from "./_client/index.js";
 
+import { REQUEST_ID_HEADER } from "./responseMetadata.js";
+
 export type StreamKind = "chat" | "responses" | "messages";
 
 /** A decoded Server-Sent Event, mirroring openai's `ServerSentEvent`. */
@@ -43,6 +45,8 @@ export class Stream<Item> implements AsyncIterable<Item> {
   constructor(
     private iterator: () => AsyncIterator<Item>,
     readonly controller: AbortController,
+    /** Gateway request ID, or null when the response did not include one. */
+    readonly requestId: string | null = null,
   ) {}
 
   static fromSSEResponse<Item>(
@@ -108,7 +112,7 @@ export class Stream<Item> implements AsyncIterable<Item> {
       }
     }
 
-    return new Stream(iterator, controller);
+    return new Stream(iterator, controller, response.headers.get(REQUEST_ID_HEADER));
   }
 
   [Symbol.asyncIterator](): AsyncIterator<Item> {

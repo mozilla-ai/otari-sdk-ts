@@ -55,6 +55,7 @@ import {
 import { ControlPlane } from "./controlPlane.js";
 import { OtariError } from "./errors.js";
 import { mapError, mapResponse } from "./mapError.js";
+import { type OtariResponse, REQUEST_ID_HEADER } from "./responseMetadata.js";
 import { type ChatCompletionChunk, Stream, type StreamKind } from "./streaming.js";
 import { gatewayFetch } from "./transport.js";
 import type {
@@ -83,6 +84,11 @@ const ENV_API_BASE = "OTARI_API_BASE";
 const ENV_API_KEY = "OTARI_API_KEY";
 const ENV_ADMIN_KEY = "OTARI_ADMIN_KEY";
 const ENV_PLATFORM_TOKEN = "OTARI_AI_TOKEN";
+
+type InferenceParams = { model: string; stream?: boolean } & Record<string, unknown>;
+type CompletionParams = InferenceParams & { messages: unknown[] };
+type ResponseParams = InferenceParams & { input: unknown };
+type MessageParams = CompletionParams & { max_tokens: number };
 
 /**
  * Client for the otari gateway.
@@ -218,27 +224,42 @@ export class OtariClient {
     return this.cachedControlPlane;
   }
 
+  /** Opt-in inference methods that also return the gateway's request ID. */
+  readonly withResponseMetadata = {
+    completion: this.completionWithMetadata.bind(this),
+    response: this.responseWithMetadata.bind(this),
+    message: this.messageWithMetadata.bind(this),
+  };
+
   // -- Chat completions -----------------------------------------------------
 
   /** Create a chat completion (non-streaming). */
-  async completion(
-    params: { model: string; messages: unknown[]; stream?: false } & Record<string, unknown>,
-  ): Promise<ChatCompletion>;
+  async completion(params: CompletionParams & { stream?: false }): Promise<ChatCompletion>;
 
   /** Create a chat completion (streaming). */
   async completion(
-    params: { model: string; messages: unknown[]; stream: true } & Record<string, unknown>,
+    params: CompletionParams & { stream: true },
   ): Promise<AsyncIterable<ChatCompletionChunk>>;
 
-  /**
-   * Create a chat completion.
-   *
-   * When `stream: true` is set, returns an `AsyncIterable` of typed
-   * `ChatCompletionChunk`s; otherwise a typed `ChatCompletion`.
-   */
   async completion(
-    params: { model: string; messages: unknown[]; stream?: boolean } & Record<string, unknown>,
+    params: CompletionParams,
   ): Promise<ChatCompletion | AsyncIterable<ChatCompletionChunk>> {
+    const result = await this.completionWithMetadata(params);
+    return result instanceof Stream ? result : result.data;
+  }
+
+  private completionWithMetadata(
+    params: CompletionParams & { stream?: false },
+  ): Promise<OtariResponse<ChatCompletion>>;
+  private completionWithMetadata(
+    params: CompletionParams & { stream: true },
+  ): Promise<Stream<ChatCompletionChunk>>;
+  private completionWithMetadata(
+    params: CompletionParams,
+  ): Promise<OtariResponse<ChatCompletion> | Stream<ChatCompletionChunk>>;
+  private async completionWithMetadata(
+    params: CompletionParams,
+  ): Promise<OtariResponse<ChatCompletion> | Stream<ChatCompletionChunk>> {
     if (params.stream) {
       return this.stream<ChatCompletionChunk>(
         "/chat/completions",
@@ -246,11 +267,13 @@ export class OtariClient {
         "chat",
       );
     }
-    // Params go on the wire unchanged (OpenAI snake_case names). The response is
-    // still parsed through the generated model so the typed `ChatCompletion`
-    // contract (camelCase fields) is preserved.
-    const data = await this.post("/chat/completions", { json: params });
-    return ChatCompletionFromJSON(await data.json());
+    // Preserve the request's OpenAI snake_case fields and decode the response
+    // through the generated model so its fields are available in camelCase.
+    const response = await this.post("/chat/completions", { json: params });
+    return {
+      data: ChatCompletionFromJSON(await response.json()),
+      requestId: response.headers.get(REQUEST_ID_HEADER),
+    };
   }
 
   // -- Responses API --------------------------------------------------------
@@ -258,17 +281,29 @@ export class OtariClient {
   /**
    * Create a response via the OpenAI-style Responses API.
    *
-   * When `stream: true`, returns an `AsyncIterable` of raw parsed response-stream
-   * event objects (the responses event stream has no single typed chunk model);
-   * otherwise the parsed response object.
+   * When `stream: true` is set, returns an async iterable of raw SSE events.
+   * Otherwise returns the parsed JSON response.
    */
-  async response(
-    params: { model: string; input: unknown; stream?: boolean } & Record<string, unknown>,
-  ): Promise<unknown> {
+  async response(params: ResponseParams): Promise<unknown> {
+    const result = await this.responseWithMetadata(params);
+    return result instanceof Stream ? result : result.data;
+  }
+
+  private responseWithMetadata(
+    params: ResponseParams & { stream?: false },
+  ): Promise<OtariResponse<unknown>>;
+  private responseWithMetadata(params: ResponseParams & { stream: true }): Promise<Stream<unknown>>;
+  private responseWithMetadata(
+    params: ResponseParams,
+  ): Promise<OtariResponse<unknown> | Stream<unknown>>;
+  private async responseWithMetadata(
+    params: ResponseParams,
+  ): Promise<OtariResponse<unknown> | Stream<unknown>> {
     if (params.stream) {
       return this.stream<unknown>("/responses", { ...params, stream: true }, "responses");
     }
-    return (await this.post("/responses", { json: params })).json();
+    const response = await this.post("/responses", { json: params });
+    return { data: await response.json(), requestId: response.headers.get(REQUEST_ID_HEADER) };
   }
 
   // -- Messages API (Anthropic-shaped /messages) ----------------------------
@@ -276,27 +311,36 @@ export class OtariClient {
   /**
    * Create an Anthropic-style message via the gateway `/messages` endpoint.
    *
-   * This endpoint has no OpenAI-SDK seam and was previously missing from the
-   * SDK. When `stream: true`, returns an `AsyncIterable` of raw parsed
-   * message-stream event objects; otherwise a typed `MessageResponse`.
+   * When `stream: true` is set, returns an async iterable of raw SSE events.
+   * Otherwise returns a typed `MessageResponse`.
    */
-  async message(
-    params: {
-      model: string;
-      messages: unknown[];
-      max_tokens: number;
-      stream?: boolean;
-    } & Record<string, unknown>,
-  ): Promise<MessageResponse | AsyncIterable<unknown>> {
+  async message(params: MessageParams): Promise<MessageResponse | AsyncIterable<unknown>> {
+    const result = await this.messageWithMetadata(params);
+    return result instanceof Stream ? result : result.data;
+  }
+
+  private messageWithMetadata(
+    params: MessageParams & { stream?: false },
+  ): Promise<OtariResponse<MessageResponse>>;
+  private messageWithMetadata(params: MessageParams & { stream: true }): Promise<Stream<unknown>>;
+  private messageWithMetadata(
+    params: MessageParams,
+  ): Promise<OtariResponse<MessageResponse> | Stream<unknown>>;
+  private async messageWithMetadata(
+    params: MessageParams,
+  ): Promise<OtariResponse<MessageResponse> | Stream<unknown>> {
     if (params.stream) {
       return this.stream<unknown>("/messages", { ...params, stream: true }, "messages");
     }
-    const json = await this.callJson<Record<string, unknown>>(() =>
+    const { raw } = await this.call(() =>
       this.messagesApi.messagesCreateMessageRaw({
         messagesRequest: MessagesRequestFromJSON(params),
       }),
     );
-    return messageResponseFromJSON(json);
+    return {
+      data: messageResponseFromJSON(await raw.json()),
+      requestId: raw.headers.get(REQUEST_ID_HEADER),
+    };
   }
 
   /**
