@@ -65,7 +65,7 @@ npm install @mozilla-ai/otari
 The client reads credentials from constructor options or environment variables.
 
 - **Platform (hosted otari.ai):** set `OTARI_AI_TOKEN` to your API token. The base URL defaults to `https://api.otari.ai`.
-- **Self-hosted gateway:** set `GATEWAY_API_BASE` to your gateway URL and `GATEWAY_API_KEY` to your gateway API key.
+- **Self-hosted gateway:** set `OTARI_API_BASE` to your gateway URL and `OTARI_API_KEY` to your gateway API key.
 
 Prefer to keep secrets out of code? Create a `.env` (copy [`.env.example`](./.env.example)) and run with `node --env-file=.env your-script.js`. Node 20.6+ loads it natively, with no extra dependency:
 
@@ -96,7 +96,7 @@ const client = new OtariClient({
 });
 ```
 
-These map to the `GATEWAY_API_BASE` and `GATEWAY_API_KEY` environment variables. Make sure your gateway has provider keys configured (e.g. OpenAI) so it can route requests upstream; see the [otari repo](https://github.com/mozilla-ai/otari) for setup.
+These map to the `OTARI_API_BASE` and `OTARI_API_KEY` environment variables. Make sure your gateway has provider keys configured (e.g. OpenAI) so it can route requests upstream; see the [otari repo](https://github.com/mozilla-ai/otari) for setup.
 
 ## Usage
 

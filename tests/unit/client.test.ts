@@ -159,9 +159,8 @@ describe("OtariClient constructor", () => {
   });
 
   it("throws when apiBase is missing and no env/platform token is set", () => {
-    delete process.env.GATEWAY_API_BASE;
+    delete process.env.OTARI_API_BASE;
     delete process.env.OTARI_AI_TOKEN;
-    delete process.env.GATEWAY_PLATFORM_TOKEN;
     expect(() => new OtariClient()).toThrow("api_base is required");
   });
 
@@ -190,8 +189,8 @@ describe("OtariClient constructor", () => {
     expect((client as unknown as { baseURL: string }).baseURL).toBe("http://localhost:8000/api/v1");
   });
 
-  it("falls back to GATEWAY_API_BASE env var", () => {
-    process.env.GATEWAY_API_BASE = "http://env-gateway:9000";
+  it("falls back to OTARI_API_BASE env var", () => {
+    process.env.OTARI_API_BASE = "http://env-gateway:9000";
     const client = new OtariClient();
     expect((client as unknown as { baseURL: string }).baseURL).toBe(
       "http://env-gateway:9000/api/v1",
@@ -199,9 +198,8 @@ describe("OtariClient constructor", () => {
   });
 
   it("defaults to https://api.otari.ai in platform mode", () => {
-    delete process.env.GATEWAY_API_BASE;
+    delete process.env.OTARI_API_BASE;
     delete process.env.OTARI_AI_TOKEN;
-    delete process.env.GATEWAY_PLATFORM_TOKEN;
     const client = new OtariClient({ platformToken: "tk_x" });
     expect((client as unknown as { baseURL: string }).baseURL).toBe("https://api.otari.ai/api/v1");
   });
@@ -241,7 +239,7 @@ describe("OtariClient auth modes", () => {
   });
 
   it("apiKey option overrides platform token env", () => {
-    process.env.GATEWAY_PLATFORM_TOKEN = "tk_env";
+    process.env.OTARI_AI_TOKEN = "tk_env";
     const client = new OtariClient({ apiBase: "http://localhost:8000", apiKey: "vk_123" });
     expect(client.platformMode).toBe(false);
   });
@@ -1060,8 +1058,7 @@ describe("OtariClient.controlPlane", () => {
 
   it("requires an admin credential", () => {
     delete process.env.OTARI_AI_TOKEN;
-    delete process.env.GATEWAY_PLATFORM_TOKEN;
-    delete process.env.GATEWAY_ADMIN_KEY;
+    delete process.env.OTARI_ADMIN_KEY;
     const client = new OtariClient({ apiBase: "http://localhost:8000", apiKey: "vk" });
     expect(() => client.controlPlane).toThrow(/admin credential/);
   });

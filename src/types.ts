@@ -235,34 +235,33 @@ export interface ModerationResponseExt {
  *
  * Auth resolution order (mirrors the Python SDK):
  *  1. Explicit `platformToken` -> platform mode (Bearer in Authorization header)
- *  2. `OTARI_AI_TOKEN` (or legacy `GATEWAY_PLATFORM_TOKEN`) env var (when no
- *     `apiKey`) -> platform mode
- *  3. `apiKey` or `GATEWAY_API_KEY` env var -> non-platform mode (`Otari-Key` header)
+ *  2. `OTARI_AI_TOKEN` env var (when no `apiKey`) -> platform mode
+ *  3. `apiKey` or `OTARI_API_KEY` env var -> non-platform mode (`Otari-Key` header)
  *  4. No credentials -> non-platform mode, no auth header
  */
 export interface OtariClientOptions {
   /**
    * Base URL of the gateway (e.g. "http://localhost:8000").
-   * Falls back to `GATEWAY_API_BASE`; in platform mode defaults to
+   * Falls back to `OTARI_API_BASE`; in platform mode defaults to
    * `https://api.otari.ai`.
    */
   apiBase?: string;
 
   /**
    * API key for non-platform mode. Sent via `Otari-Key: Bearer <key>`.
-   * Falls back to `GATEWAY_API_KEY`.
+   * Falls back to `OTARI_API_KEY`.
    */
   apiKey?: string;
 
   /**
    * Platform token for platform mode. Sent as Bearer in the Authorization
-   * header. Falls back to `OTARI_AI_TOKEN` (or legacy `GATEWAY_PLATFORM_TOKEN`).
+   * header. Falls back to `OTARI_AI_TOKEN`.
    */
   platformToken?: string;
 
   /**
    * Admin/master credential for the control-plane (management) endpoints, sent
-   * as `Authorization: Bearer <key>`. Falls back to `GATEWAY_ADMIN_KEY`, then
+   * as `Authorization: Bearer <key>`. Falls back to `OTARI_ADMIN_KEY`, then
    * to `platformToken`.
    */
   adminKey?: string;

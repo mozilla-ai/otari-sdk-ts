@@ -44,8 +44,8 @@ implementation, which is what unit tests mock, no real network in `tests/unit`.
 ### Two auth modes (must both keep working)
 - **Platform** (`platformToken` / `OTARI_AI_TOKEN`): `Authorization: Bearer`, base URL defaults
   to the hosted gateway.
-- **Self-hosted** (`apiBase` + `apiKey`, env `GATEWAY_API_BASE` / `GATEWAY_API_KEY`): `Otari-Key`
-  header. `adminKey` (env `GATEWAY_ADMIN_KEY`) is used for `controlPlane`.
+- **Self-hosted** (`apiBase` + `apiKey`, env `OTARI_API_BASE` / `OTARI_API_KEY`): `Otari-Key`
+  header. `adminKey` (env `OTARI_ADMIN_KEY`) is used for `controlPlane`.
 Typed error mapping applies in both modes.
 
 ### Endpoint-coverage manifest
