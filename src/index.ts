@@ -32,10 +32,13 @@ export type { OtariErrorOptions } from "./errors.js";
 export {
   AuthenticationError,
   BatchNotCompleteError,
+  BudgetExceededError,
   GatewayTimeoutError,
   InsufficientFundsError,
   ModelNotFoundError,
   OtariError,
+  PermissionDeniedError,
+  ProviderSetupError,
   RateLimitError,
   RedirectError,
   UnsupportedCapabilityError,

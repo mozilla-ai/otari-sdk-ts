@@ -1,9 +1,12 @@
 /**
  * Unified gateway-error mapping for the otari client.
  *
- * Mirrors the Python reference's `_base.py`: a single status -> typed-error
- * table that the SDK applies in *both* auth modes (platform and non-platform),
- * so callers always get one of the typed exceptions in `./errors`.
+ * Applied in *both* auth modes (platform and non-platform), so callers always
+ * get one of the typed exceptions in `./errors`. Classification is code first:
+ * the gateway's stable error code (the `Otari-Error-Code` header, or `code` in
+ * the body) picks the class when it is a known code; otherwise the status
+ * table, which mirrors the Python reference's `_base.py`, decides. Unknown codes
+ * fall back by status and are still exposed on `OtariError.code`.
  *
  * The generated core (`./_client`) throws a `ResponseError` carrying the raw
  * `fetch` `Response` on any non-2xx status; the SSE streaming shim also gets a
@@ -15,15 +18,19 @@
 import {
   AuthenticationError,
   BatchNotCompleteError,
+  BudgetExceededError,
   GatewayTimeoutError,
   InsufficientFundsError,
   ModelNotFoundError,
   OtariError,
+  PermissionDeniedError,
+  ProviderSetupError,
   RateLimitError,
   RedirectError,
   UnsupportedCapabilityError,
   UpstreamProviderError,
 } from "./errors.js";
+import { REQUEST_ID_HEADER } from "./responseMetadata.js";
 
 export const PROVIDER_NAME = "gateway";
 
@@ -37,6 +44,41 @@ const UNSUPPORTED_MODERATION_RE = /does not support (?:multimodal )?moderation/;
 const ATTEMPT_ID_HEADER = "Otari-Attempt-ID";
 
 const RETRY_AFTER_HEADER = "retry-after";
+const ERROR_CODE_HEADER = "Otari-Error-Code";
+const BUDGET_SCOPE_HEADER = "Otari-Budget-Scope";
+const END_USER_BUDGET_HEADER = "Otari-End-User-Budget";
+
+/** Shape of a gateway error code; anything else is treated as absent. */
+const ERROR_CODE_RE = /^[a-z][a-z0-9_]{0,63}$/;
+
+/** Printable, non-whitespace ASCII, 1 to 128 characters. */
+const REQUEST_ID_RE = /^[\x21-\x7e]{1,128}$/;
+
+type CodeKind = "budget" | "permission" | "setup" | "rate_limit" | "funds" | "model_not_found";
+
+/** Known gateway error codes and the class family each maps to. */
+const KNOWN_CODES: Record<string, CodeKind> = {
+  budget_exceeded: "budget",
+  model_not_allowed: "permission",
+  model_not_serving: "permission",
+  user_blocked: "permission",
+  user_mismatch: "permission",
+  private_inference_not_allowed: "permission",
+  country_not_supported: "permission",
+  web_access_disabled: "permission",
+  end_user_budget_not_allowed: "permission",
+  end_user_limit_reached: "permission",
+  guardrail_violation: "permission",
+  provider_not_configured: "setup",
+  provider_credential_rejected: "setup",
+  guardrail_not_configured: "setup",
+  rate_limited: "rate_limit",
+  upstream_rate_limited: "rate_limit",
+  insufficient_funds: "funds",
+  pricing_required: "funds",
+  model_not_found: "model_not_found",
+  invalid_model: "model_not_found",
+};
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
@@ -45,20 +87,58 @@ function isRedirect(response: Response): boolean {
   return response.type === "opaqueredirect" || REDIRECT_STATUSES.has(response.status);
 }
 
-/** Pull the gateway's human-readable detail out of a parsed error body. */
-function extractDetail(body: unknown, fallback: string): string {
-  if (typeof body === "string" && body) {
-    try {
-      const parsed = JSON.parse(body) as Record<string, unknown>;
-      return detailFromObject(parsed) ?? body;
-    } catch {
-      return body;
-    }
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value != null && typeof value === "object" && !Array.isArray(value);
+}
+
+/** Parse the body text as a JSON object, or return undefined. */
+function parseBody(bodyText: string): Record<string, unknown> | undefined {
+  if (!bodyText) return undefined;
+  try {
+    const parsed: unknown = JSON.parse(bodyText);
+    return isRecord(parsed) ? parsed : undefined;
+  } catch {
+    return undefined;
   }
-  if (body && typeof body === "object") {
-    return detailFromObject(body as Record<string, unknown>) ?? fallback;
-  }
-  return fallback;
+}
+
+/** Pull the gateway's human-readable detail out of an error body. */
+function extractDetail(
+  bodyText: string,
+  parsed: Record<string, unknown> | undefined,
+  fallback: string,
+): string {
+  if (parsed) return detailFromObject(parsed) ?? bodyText;
+  return bodyText || fallback;
+}
+
+function validCode(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const code = value.trim();
+  return ERROR_CODE_RE.test(code) ? code : undefined;
+}
+
+/**
+ * The gateway error code, in precedence order: the `Otari-Error-Code` header,
+ * the top-level body `code`, then `detail.code` when `detail` is an object.
+ * The first candidate that is present wins; a malformed one counts as absent.
+ */
+function extractCode(
+  headers: Headers | undefined,
+  parsed: Record<string, unknown> | undefined,
+): string | undefined {
+  const header = headerGet(headers, ERROR_CODE_HEADER);
+  const fromHeader = header === undefined ? undefined : validCode(header);
+  if (fromHeader) return fromHeader;
+  const fromBody = validCode(parsed?.code);
+  if (fromBody) return fromBody;
+  const detail = parsed?.detail;
+  return isRecord(detail) ? validCode(detail.code) : undefined;
+}
+
+function extractRequestId(headers: Headers | undefined): string | undefined {
+  const value = headerGet(headers, REQUEST_ID_HEADER);
+  return value !== undefined && REQUEST_ID_RE.test(value) ? value : undefined;
 }
 
 function detailFromObject(parsed: Record<string, unknown>): string | undefined {
@@ -91,21 +171,31 @@ interface MappedErrorInput {
   attemptId?: string;
   retryAfter?: string;
   originalError?: Error;
+  code?: string;
+  requestId?: string;
+  budgetScope?: string;
+  endUser?: string;
+  endUserBudget?: string;
 }
 
 /**
- * Core status -> typed-error table. Applied in both auth modes (mirrors the
- * Python reference). `UnsupportedCapabilityError` is surfaced for the locked
- * moderation 400; every other case maps purely on status.
+ * Typed-error classification, applied in both auth modes. Order: the locked
+ * unsupported-moderation 400, then the known gateway code table, then the
+ * status table (which mirrors the Python reference) for a missing or unknown
+ * code. A 403 without a known code stays `AuthenticationError` for
+ * compatibility; a 424 without a known code is `ProviderSetupError`, because
+ * the gateway uses 424 only for setup failures.
  */
 function buildError(input: MappedErrorInput): OtariError {
-  const { status, detail, attemptId, retryAfter, originalError } = input;
+  const { status, detail, attemptId, retryAfter, originalError, code } = input;
   const message = attemptId ? `${detail} (attempt_id=${attemptId})` : detail;
   const base = {
     message,
     statusCode: status,
     originalError,
     providerName: PROVIDER_NAME,
+    code,
+    requestId: input.requestId,
   };
 
   if (status === 400 && UNSUPPORTED_MODERATION_RE.test(detail)) {
@@ -116,6 +206,27 @@ function buildError(input: MappedErrorInput): OtariError {
     });
   }
 
+  switch (code !== undefined && Object.hasOwn(KNOWN_CODES, code) ? KNOWN_CODES[code] : undefined) {
+    case "budget":
+      return new BudgetExceededError({
+        ...base,
+        budgetScope: input.budgetScope,
+        retryAfter,
+        endUser: input.endUser,
+        endUserBudget: input.endUserBudget,
+      });
+    case "permission":
+      return new PermissionDeniedError(base);
+    case "setup":
+      return new ProviderSetupError(base);
+    case "rate_limit":
+      return new RateLimitError({ ...base, retryAfter });
+    case "funds":
+      return new InsufficientFundsError(base);
+    case "model_not_found":
+      return new ModelNotFoundError(base);
+  }
+
   switch (status) {
     case 401:
     case 403:
@@ -124,6 +235,8 @@ function buildError(input: MappedErrorInput): OtariError {
       return new InsufficientFundsError(base);
     case 404:
       return new ModelNotFoundError(base);
+    case 424:
+      return new ProviderSetupError(base);
     case 409:
       return new BatchNotCompleteError({
         ...base,
@@ -169,13 +282,20 @@ export async function mapResponse(response: Response, originalError?: Error): Pr
   } catch {
     // Body already consumed or unavailable; fall back to status text.
   }
-  const detail = extractDetail(bodyText, response.statusText || "An error occurred");
+  const parsed = parseBody(bodyText);
+  const detail = extractDetail(bodyText, parsed, response.statusText || "An error occurred");
+  const endUser = parsed?.end_user;
   return buildError({
     status: response.status,
     detail,
     attemptId: headerGet(response.headers, ATTEMPT_ID_HEADER),
     retryAfter: headerGet(response.headers, RETRY_AFTER_HEADER),
     originalError,
+    code: extractCode(response.headers, parsed),
+    requestId: extractRequestId(response.headers),
+    budgetScope: headerGet(response.headers, BUDGET_SCOPE_HEADER),
+    endUser: typeof endUser === "string" ? endUser : undefined,
+    endUserBudget: headerGet(response.headers, END_USER_BUDGET_HEADER),
   });
 }
 

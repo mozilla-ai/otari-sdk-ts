@@ -272,10 +272,19 @@ await client.cancelBatch(batch.id, batch.provider);
 
 ### Error handling
 
-In platform mode, HTTP errors are mapped to typed exceptions:
+HTTP errors are mapped to typed exceptions in both auth modes. The gateway sends a stable error
+code (the `Otari-Error-Code` header, or `code` in the body), and the SDK classifies by that code
+first, falling back to the HTTP status when the code is missing or not one it knows. Every error
+exposes `code` (the gateway code, when sent) and `requestId` (the `Otari-Request-ID` header, when
+sent) alongside `statusCode`.
 
 ```typescript
-import { OtariClient, AuthenticationError, RateLimitError } from "@mozilla-ai/otari";
+import {
+  OtariClient,
+  AuthenticationError,
+  BudgetExceededError,
+  RateLimitError,
+} from "@mozilla-ai/otari";
 
 try {
   await client.completion({
@@ -283,7 +292,9 @@ try {
     messages: [{ role: "user", content: "Hello!" }],
   });
 } catch (error) {
-  if (error instanceof AuthenticationError) {
+  if (error instanceof BudgetExceededError) {
+    console.error(`Budget (${error.budgetScope}) exceeded, retry after:`, error.retryAfter);
+  } else if (error instanceof AuthenticationError) {
     console.error("Invalid credentials:", error.message);
   } else if (error instanceof RateLimitError) {
     console.error("Rate limited, retry after:", error.retryAfter);
@@ -291,19 +302,31 @@ try {
 }
 ```
 
+Known gateway codes:
+
+| Gateway code | Error Class | Description |
+|--------------|-------------|-------------|
+| `budget_exceeded` | `BudgetExceededError` (a `PermissionDeniedError`) | A budget blocked the request (includes `budgetScope`, `retryAfter`, and `endUser` / `endUserBudget` when sent) |
+| `model_not_allowed`, `model_not_serving`, `user_blocked`, `user_mismatch`, `private_inference_not_allowed`, `country_not_supported`, `web_access_disabled`, `end_user_budget_not_allowed`, `end_user_limit_reached`, `guardrail_violation` | `PermissionDeniedError` | Authenticated, but refused by policy |
+| `provider_not_configured`, `provider_credential_rejected`, `guardrail_not_configured` | `ProviderSetupError` | An operator must fix gateway setup; not retryable |
+| `rate_limited`, `upstream_rate_limited` | `RateLimitError` | Rate limit exceeded (includes `retryAfter`) |
+| `insufficient_funds`, `pricing_required` | `InsufficientFundsError` | Credits exhausted or pricing missing |
+| `model_not_found`, `invalid_model` | `ModelNotFoundError` | Model not found or invalid |
+
+Any other code falls back to the status table below, with `code` still set.
+
 | HTTP Status | Error Class | Description |
 |------------|-------------|-------------|
 | 400 (capability) | `UnsupportedCapabilityError` | Selected provider does not support the requested capability (e.g. moderation) |
-| 401, 403 | `AuthenticationError` | Invalid or missing credentials |
+| 401, 403 | `AuthenticationError` | Invalid or missing credentials (a 403 without a known code stays here) |
 | 402 | `InsufficientFundsError` | Budget or credits exhausted |
 | 404 | `ModelNotFoundError` | Model not found, or no provider key configured for the requested provider, add one at [otari.ai/organization-settings/provider-keys](https://otari.ai/organization-settings/provider-keys). The exception's `message` contains the gateway's detail. |
 | 409 | `BatchNotCompleteError` | Batch results requested before the batch completed |
+| 424 | `ProviderSetupError` | Gateway setup is missing (the gateway uses 424 only for setup failures) |
 | 429 | `RateLimitError` | Rate limit exceeded (includes `retryAfter`) |
 | 502 | `UpstreamProviderError` | Upstream provider unreachable |
 | 504 | `GatewayTimeoutError` | Gateway timed out waiting for provider |
 | 301, 302, 303, 307, 308 | `RedirectError` | Gateway answered with a redirect (includes `location`). The SDK never follows one, because the request carries credentials; set `apiBase` to the address the gateway answers on |
-
-`UnsupportedCapabilityError` and `RedirectError` surface in both modes; the rest are platform-mode only.
 
 ## Development
 
