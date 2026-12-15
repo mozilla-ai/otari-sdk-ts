@@ -118,7 +118,7 @@ for await (const chunk of stream) {
 }
 ```
 
-**Available on main, unreleased in 0.74.0.** A failure after the stream has started throws a `StreamError` from the loop: an
+A failure after the stream has started throws a `StreamError` from the loop: an
 error event from the gateway (its `message`, plus `code` when sent), a stream that
 ends before its terminal event (truncated), or a failed body read. Leaving the loop
 early with `break` cancels the request silently; calling `stream.controller.abort(reason)`
@@ -194,7 +194,7 @@ try {
 }
 ```
 
-Pass `includeRaw: true` to request provider-specific details. In 0.74.0 the runtime exposes these as `providerRaw`.
+Pass `includeRaw: true` to request provider-specific details. Read these details from `provider_raw`.
 
 ```typescript
 const result = await client.moderation({
@@ -203,10 +203,8 @@ const result = await client.moderation({
   includeRaw: true,
 });
 const decision = result.results[0];
-if (decision && "providerRaw" in decision) console.log(decision.providerRaw);
+if (decision?.provider_raw !== undefined) console.log(decision.provider_raw);
 ```
-
-**Main only.** Moderation results also expose `provider_raw` and the other snake_case fields.
 
 #### Reranking
 
@@ -265,8 +263,6 @@ if (typeof status === "object" && status && "status" in status && status.status 
 Response metadata and idempotent retries apply to the inference endpoints listed below. Deadlines also apply to control-plane calls.
 
 #### Response metadata
-
-**Available on main, unreleased in 0.74.0.**
 
 Use `client.withResponseMetadata` with `completion`, `message`, or `response`
 to read per-call gateway metadata alongside the result. The plain methods are
@@ -334,8 +330,6 @@ caller on another origin gets `null` for `requestId`, `provider`, `model`,
 response body and is unaffected.
 
 #### Timeouts and cancellation
-
-**Available on main, unreleased in 0.74.0.**
 
 No timeout is applied unless you set one. There are three independent timers,
 all in milliseconds:
@@ -412,8 +406,6 @@ Guidance:
 
 #### Idempotent retries
 
-**Available on main, unreleased in 0.74.0.**
-
 A buffered call can fail without telling you whether the gateway ran it: the
 connection drops after the request was sent, or a timeout fires while the
 provider is still answering. To retry such a call without running and billing it
@@ -489,15 +481,11 @@ for (let attempt = 1; ; attempt++) {
 
 ## Errors
 
-Version 0.74.0 maps HTTP errors by status and detail. **Available on main, unreleased in 0.74.0.** The code-first rules, additional error classes and request IDs below describe main.
-
 HTTP errors are mapped to typed exceptions in both auth modes. The gateway sends a stable error
 code (the `Otari-Error-Code` header, or `code` in the body), and the SDK classifies by that code
 first, falling back to the HTTP status when the code is missing or not one it knows. Every error
 exposes `code` (the gateway code, when sent) and `requestId` (the `Otari-Request-ID` header, when
 sent) alongside `statusCode`.
-
-**Example (main only).**
 
 ```typescript
 import {
@@ -524,7 +512,7 @@ try {
 }
 ```
 
-Gateway code mappings (main only):
+Gateway code mappings:
 
 | Gateway code | Error Class | Description |
 |--------------|-------------|-------------|
@@ -543,15 +531,15 @@ Any other code falls back to the status table below, with `code` still set.
 | 401, 403 | `AuthenticationError` | Invalid or missing credentials (a 403 without a known code stays here) |
 | 402 | `InsufficientFundsError` | Budget or credits exhausted |
 | 404 | `ModelNotFoundError` | Model not found, or no provider key configured for the requested provider, check the workspace’s provider configuration. The exception's `message` contains the gateway's detail. |
-| 409 | `BatchNotCompleteError` | Batch results requested before the batch completed. On main, with an `idempotencyKey` on `completion`, `response`, or `message`, a 409 is `IdempotencyInFlightError` instead (includes `retryAfter` in seconds) |
+| 409 | `BatchNotCompleteError` | Batch results requested before the batch completed. With an `idempotencyKey` on `completion`, `response`, or `message`, a 409 is `IdempotencyInFlightError` instead (includes `retryAfter` in seconds) |
 | 421 | `OtariError` | The key was sent to the wrong hosted region. The message names the correct host. |
-| 422 (main, key reuse) | `IdempotencyKeyReusedError` | The `idempotencyKey` was already used for a different request (other 422s keep the generic `OtariError` with `code`) |
-| 424 (main) | `ProviderSetupError` | Gateway setup is missing (the gateway uses 424 only for setup failures) |
+| 422 (key reuse) | `IdempotencyKeyReusedError` | The `idempotencyKey` was already used for a different request (other 422s keep the generic `OtariError` with `code`) |
+| 424 | `ProviderSetupError` | Gateway setup is missing (the gateway uses 424 only for setup failures) |
 | 429 | `RateLimitError` | Rate limit exceeded (includes `retryAfter`) |
 | 502 | `UpstreamProviderError` | Upstream provider unreachable |
-| 504 | `GatewayTimeoutError` | Gateway timed out waiting for provider (on main, an SDK-side timeout is a `RequestTimeoutError` instead; see [Timeouts and cancellation](#timeouts-and-cancellation)) |
-| none (main, network) | `ConnectionError` | No readable response; outcome unknown (see [Idempotent retries](#idempotent-retries)) |
-| none (main, local) | `InvalidRequestOptionsError` | Invalid `idempotencyKey`, or a key on a streaming call; nothing was sent |
+| 504 | `GatewayTimeoutError` | Gateway timed out waiting for provider (an SDK-side timeout is a `RequestTimeoutError` instead; see [Timeouts and cancellation](#timeouts-and-cancellation)) |
+| none (network) | `ConnectionError` | No readable response; outcome unknown (see [Idempotent retries](#idempotent-retries)) |
+| none (local) | `InvalidRequestOptionsError` | Invalid `idempotencyKey`, or a key on a streaming call; nothing was sent |
 | 301, 302, 303, 307, 308 | `RedirectError` | Gateway answered with a redirect (includes `location`). The SDK never follows one, because the request carries credentials; set `apiBase` to the address the gateway answers on |
 
 ## Reference and contributing
