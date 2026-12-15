@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.75.0](https://github.com/mozilla-ai/otari-sdk-ts/compare/otari-v0.74.0...otari-v0.75.0) (2026-12-15)
+
+
+### Features
+
+* add opt-in idempotency keys for buffered inference ([#89](https://github.com/mozilla-ai/otari-sdk-ts/issues/89)) ([a59a26e](https://github.com/mozilla-ai/otari-sdk-ts/commit/a59a26e027822b9575b3295e3901be46a07dee4b))
+* add request timeouts and caller cancellation ([#88](https://github.com/mozilla-ai/otari-sdk-ts/issues/88)) ([bc9d567](https://github.com/mozilla-ai/otari-sdk-ts/commit/bc9d567c1e16278a952e739e0f6bc6f4e4834960))
+* expose inference request IDs ([#83](https://github.com/mozilla-ai/otari-sdk-ts/issues/83)) ([c1dac48](https://github.com/mozilla-ai/otari-sdk-ts/commit/c1dac485159b1c7880ce068d477feee3b84398f0))
+* expose per-call response metadata and inline cost ([#84](https://github.com/mozilla-ai/otari-sdk-ts/issues/84)) ([137469c](https://github.com/mozilla-ai/otari-sdk-ts/commit/137469c4b49def4059fba5ecb3eef8b497cf4ef3))
+* map gateway errors by code ([#85](https://github.com/mozilla-ai/otari-sdk-ts/issues/85)) ([ec151d4](https://github.com/mozilla-ai/otari-sdk-ts/commit/ec151d4fbc1cb995a8a12babbce1a662e7438e4a))
+* regenerate SDK client core from Otari OpenAPI spec ([#95](https://github.com/mozilla-ai/otari-sdk-ts/issues/95)) ([1dabe50](https://github.com/mozilla-ai/otari-sdk-ts/commit/1dabe50c758f316a284c04caaf8196eb2d462ad2))
+
+
+### Bug Fixes
+
+* enforce streaming terminal rules and body cleanup ([#86](https://github.com/mozilla-ai/otari-sdk-ts/issues/86)) ([426a211](https://github.com/mozilla-ai/otari-sdk-ts/commit/426a21178298fbb18fda6746c5d2233a7fbac0b4))
+* identify TypeScript SDK requests in Otari traces ([#82](https://github.com/mozilla-ai/otari-sdk-ts/issues/82)) ([043ff3d](https://github.com/mozilla-ai/otari-sdk-ts/commit/043ff3d26dd00dde7e4964c9a8464ab71db5e16b))
+* never send the platform token to a self-hosted control plane ([#92](https://github.com/mozilla-ai/otari-sdk-ts/issues/92)) ([44a80b5](https://github.com/mozilla-ai/otari-sdk-ts/commit/44a80b56a8ca75485f79a0db6fa8f9d233baa09c))
+* preserve documented moderation result fields ([#91](https://github.com/mozilla-ai/otari-sdk-ts/issues/91)) ([fcb2a3b](https://github.com/mozilla-ai/otari-sdk-ts/commit/fcb2a3be08a829d7378504347175740f29eda6cc))
+
 ## [0.74.0](https://github.com/mozilla-ai/otari-sdk-ts/compare/otari-v0.73.0...otari-v0.74.0) (2026-12-14)
 
 
