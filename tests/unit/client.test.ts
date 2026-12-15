@@ -12,7 +12,7 @@
  * cannot be exercised end-to-end. Chat-streaming coverage is mocked bytes only.
  */
 
-import { afterEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { OtariClient } from "../../src/client.js";
 import {
   AuthenticationError,
@@ -26,6 +26,9 @@ import {
   UpstreamProviderError,
 } from "../../src/errors.js";
 import type { MessageResponse } from "../../src/types.js";
+import { admin, app, envAdmin, expectAuth, hosted, isolateAuthEnv } from "./authHelpers.js";
+
+beforeEach(isolateAuthEnv);
 
 // ---------------------------------------------------------------------------
 // Transport mock: a fake `fetch` that records the last request and serves a
@@ -153,14 +156,7 @@ const MODELS_RESPONSE = {
 // ---------------------------------------------------------------------------
 
 describe("OtariClient constructor", () => {
-  const envBackup = { ...process.env };
-  afterEach(() => {
-    process.env = { ...envBackup };
-  });
-
   it("throws when apiBase is missing and no env/platform token is set", () => {
-    delete process.env.OTARI_API_BASE;
-    delete process.env.OTARI_AI_TOKEN;
     expect(() => new OtariClient()).toThrow("api_base is required");
   });
 
@@ -188,60 +184,61 @@ describe("OtariClient constructor", () => {
     const client = new OtariClient({ apiBase: "http://localhost:8000/" });
     expect((client as unknown as { baseURL: string }).baseURL).toBe("http://localhost:8000/api/v1");
   });
-
-  it("falls back to OTARI_API_BASE env var", () => {
-    process.env.OTARI_API_BASE = "http://env-gateway:9000";
-    const client = new OtariClient();
-    expect((client as unknown as { baseURL: string }).baseURL).toBe(
-      "http://env-gateway:9000/api/v1",
-    );
-  });
-
-  it("defaults to https://api.otari.ai in platform mode", () => {
-    delete process.env.OTARI_API_BASE;
-    delete process.env.OTARI_AI_TOKEN;
-    const client = new OtariClient({ platformToken: "tk_x" });
-    expect((client as unknown as { baseURL: string }).baseURL).toBe("https://api.otari.ai/api/v1");
-  });
 });
 
+const gateway = "http://127.0.0.1:8000";
+const us = "https://api.otari.ai";
+const eu = "https://eu.api.otari.ai";
+
+function expectRequest(mock: FetchMock, url: string, marker: string) {
+  expect(mock.calls.length).toBe(1);
+  expectAuth(mock.last.url, new Headers(mock.last.headers), url, marker);
+}
+
 describe("OtariClient auth modes", () => {
-  const envBackup = { ...process.env };
-  afterEach(() => {
-    process.env = { ...envBackup };
-  });
-
-  it("platform mode sets Bearer Authorization header", () => {
-    const client = new OtariClient({ apiBase: "http://localhost:8000", platformToken: "tk_test" });
-    const headers = (client as unknown as { defaultHeaders: Record<string, string> })
-      .defaultHeaders;
+  it.each([
+    ["hosted_default", "option", us],
+    ["hosted_default", "env", us],
+    ["hosted_eu_override", "option", eu],
+    ["hosted_eu_override", "env", eu],
+    ["explicit_origin_over_env", "option", gateway],
+    ["mixed_env_credentials", "env", gateway],
+  ])("%s (%s)", async (name, source, origin) => {
+    const mock = jsonFetch(200, CHAT_RESPONSE);
+    const apiBase = origin === us ? undefined : origin;
+    if (source === "env") {
+      vi.stubEnv("OTARI_AI_TOKEN", hosted);
+      vi.stubEnv("OTARI_API_BASE", apiBase);
+    }
+    if (name === "explicit_origin_over_env") vi.stubEnv("OTARI_API_BASE", eu);
+    if (name === "mixed_env_credentials") vi.stubEnv("OTARI_API_KEY", app);
+    const client = new OtariClient({
+      ...(source === "option" ? { platformToken: hosted, apiBase } : {}),
+      fetch: mock.fetch,
+    });
     expect(client.platformMode).toBe(true);
-    expect(headers.Authorization).toBe("Bearer tk_test");
-    expect(headers["Otari-Key"]).toBeUndefined();
+    await client.completion({ model: "m", messages: [{ role: "user", content: "Hi" }] });
+    expectRequest(mock, `${origin}/api/v1/chat/completions`, hosted);
   });
 
-  it("platform mode activates via OTARI_AI_TOKEN env", () => {
-    process.env.OTARI_AI_TOKEN = "tk_env";
-    const client = new OtariClient({ apiBase: "http://localhost:8000" });
-    const headers = (client as unknown as { defaultHeaders: Record<string, string> })
-      .defaultHeaders;
-    expect(client.platformMode).toBe(true);
-    expect(headers.Authorization).toBe("Bearer tk_env");
-  });
-
-  it("non-platform mode sets Otari-Key header", () => {
-    const client = new OtariClient({ apiBase: "http://localhost:8000", apiKey: "vk_123" });
-    const headers = (client as unknown as { defaultHeaders: Record<string, string> })
-      .defaultHeaders;
+  // #92: an explicit app key rules out platform fallback for management too.
+  it.each([
+    "env",
+    "option",
+  ])("explicit_self_hosted_with_stale_hosted_token (%s)", async (source) => {
+    if (source === "env") vi.stubEnv("OTARI_AI_TOKEN", hosted);
+    const mock = jsonFetch(200, CHAT_RESPONSE);
+    const client = new OtariClient({
+      apiBase: gateway,
+      apiKey: app,
+      platformToken: source === "option" ? hosted : undefined,
+      fetch: mock.fetch,
+    });
     expect(client.platformMode).toBe(false);
-    expect(headers["Otari-Key"]).toBe("Bearer vk_123");
-    expect(headers.Authorization).toBeUndefined();
-  });
-
-  it("apiKey option overrides platform token env", () => {
-    process.env.OTARI_AI_TOKEN = "tk_env";
-    const client = new OtariClient({ apiBase: "http://localhost:8000", apiKey: "vk_123" });
-    expect(client.platformMode).toBe(false);
+    expect(() => client.controlPlane).toThrow(OtariError);
+    expect(mock.calls.length).toBe(0);
+    await client.completion({ model: "m", messages: [{ role: "user", content: "Hi" }] });
+    expectRequest(mock, `${gateway}/api/v1/chat/completions`, app);
   });
 });
 
@@ -291,17 +288,6 @@ describe("OtariClient.completion", () => {
     // The response is still normalized through the generated model: the wire's
     // snake_case `finish_reason` surfaces as the typed `finishReason`.
     expect(result.choices[0].finishReason).toBe("stop");
-  });
-
-  it("sends Bearer Authorization in platform mode", async () => {
-    const mock = jsonFetch(200, CHAT_RESPONSE);
-    const client = new OtariClient({
-      apiBase: "http://localhost:8000",
-      platformToken: "tk",
-      fetch: mock.fetch,
-    });
-    await client.completion({ model: "m", messages: [{ role: "user", content: "Hi" }] });
-    expect(mock.last.headers.authorization).toBe("Bearer tk");
   });
 });
 
@@ -1185,57 +1171,28 @@ describe("OtariClient batch methods", () => {
 // ---------------------------------------------------------------------------
 
 describe("OtariClient.controlPlane", () => {
-  const envBackup = { ...process.env };
-  afterEach(() => {
-    process.env = { ...envBackup };
-  });
-
   it.each([
-    "env",
-    "option",
-  ])("requires a self-hosted admin key with a platform token from %s", async (source) => {
-    delete process.env.OTARI_AI_TOKEN;
-    delete process.env.OTARI_ADMIN_KEY;
-    if (source === "env") process.env.OTARI_AI_TOKEN = "platform";
+    ["platform", "option", admin],
+    ["self-hosted", "option", admin],
+    ["platform", "env", envAdmin],
+    ["self-hosted", "env", envAdmin],
+    ["platform", "fallback", hosted],
+  ])("admin_precedence (%s, %s)", async (mode, source, marker) => {
+    if (source !== "fallback") vi.stubEnv("OTARI_ADMIN_KEY", envAdmin);
     const mock = jsonFetch(200, []);
-    const options = {
-      apiBase: "http://localhost:8000",
-      apiKey: "virtual",
-      platformToken: source === "option" ? "platform" : undefined,
-      fetch: mock.fetch,
-    };
-    const client = new OtariClient(options);
-    expect(() => client.controlPlane).toThrow(OtariError);
-    expect(mock.calls).toHaveLength(0);
-
-    await new OtariClient({ ...options, adminKey: "admin" }).controlPlane.keys.list();
-    expect(mock.last.headers.authorization).toBe("Bearer admin");
-  });
-
-  it("uses the platform token for platform control-plane requests", async () => {
-    delete process.env.OTARI_ADMIN_KEY;
-    const mock = jsonFetch(200, []);
-    const client = new OtariClient({ platformToken: "platform", fetch: mock.fetch });
-    await client.controlPlane.keys.list();
-    expect(mock.last.headers.authorization).toBe("Bearer platform");
-  });
-
-  it.each(["self-hosted", "platform"])("uses OTARI_ADMIN_KEY in %s mode", async (mode) => {
-    process.env.OTARI_ADMIN_KEY = "env-admin";
-    const mock = jsonFetch(200, []);
+    const origin = mode === "platform" ? us : gateway;
     const client = new OtariClient({
-      apiBase: "http://localhost:8000",
-      apiKey: mode === "self-hosted" ? "virtual" : undefined,
-      platformToken: "platform",
+      apiBase: origin,
+      apiKey: mode === "self-hosted" ? app : undefined,
+      platformToken: hosted,
+      adminKey: source === "option" ? admin : undefined,
       fetch: mock.fetch,
     });
     await client.controlPlane.keys.list();
-    expect(mock.last.headers.authorization).toBe("Bearer env-admin");
+    expectRequest(mock, `${origin}/api/v1/keys`, marker);
   });
 
   it("names the required self-hosted control-plane credentials", () => {
-    delete process.env.OTARI_AI_TOKEN;
-    delete process.env.OTARI_ADMIN_KEY;
     const client = new OtariClient({ apiBase: "http://localhost:8000", apiKey: "vk" });
     expect(() => client.controlPlane).toThrow(
       /^For self-hosted control-plane access, set adminKey or OTARI_ADMIN_KEY to the gateway master key\. Only platform mode can use the platform token for management\.$/,

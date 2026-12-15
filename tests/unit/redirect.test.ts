@@ -9,10 +9,14 @@
 
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { OtariClient } from "../../src/client.js";
 import { ControlPlane } from "../../src/controlPlane.js";
 import { RedirectError } from "../../src/errors.js";
+
+import { admin, app, expectAuth, hosted, isolateAuthEnv } from "./authHelpers.js";
+
+beforeEach(isolateAuthEnv);
 
 const LOCATION = "http://other.example/api/v1/models";
 
@@ -82,7 +86,13 @@ describe("redirects (real fetch, loopback servers)", () => {
     await Promise.all(servers.splice(0).map((s) => new Promise((resolve) => s.close(resolve))));
   });
 
-  it("sends nothing to the address a redirect names", async () => {
+  it.each([
+    ["platform", "inference", hosted],
+    ["self-hosted", "inference", app],
+    ["platform", "controlPlane", hosted],
+    ["self-hosted", "controlPlane", admin],
+  ])("wrong_origin_redirect_refused (%s, %s)", async (mode, operation, marker) => {
+    const requests: { url: string; headers: Headers }[] = [];
     let hits = 0;
     const other = await listen(
       createServer((_req, res) => {
@@ -93,14 +103,31 @@ describe("redirects (real fetch, loopback servers)", () => {
     );
     const gateway = await listen(
       createServer((req, res) => {
+        requests.push({
+          url: `http://${req.headers.host}${req.url}`,
+          headers: new Headers(req.headers as Record<string, string>),
+        });
         res.writeHead(307, { location: `${other}${req.url}` });
         res.end();
       }),
     );
 
-    const client = new OtariClient({ apiBase: gateway, apiKey: "vk" });
-
-    await expect(client.listModels()).rejects.toBeInstanceOf(RedirectError);
+    const client = new OtariClient({
+      apiBase: gateway,
+      ...(mode === "platform" ? { platformToken: hosted } : { apiKey: app, adminKey: admin }),
+    });
+    const management = operation === "controlPlane";
+    await expect(
+      management ? client.controlPlane.keys.list() : client.listModels(),
+    ).rejects.toBeInstanceOf(RedirectError);
+    expect(requests.length).toBe(1);
+    const [request] = requests;
+    expectAuth(
+      request.url,
+      request.headers,
+      `${gateway}/api/v1/${management ? "keys" : "models"}`,
+      marker,
+    );
     expect(hits).toBe(0);
   });
 });
