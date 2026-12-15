@@ -68,6 +68,7 @@ apis/TracesApi.ts
 apis/UpdateCheckApi.ts
 apis/UsageApi.ts
 apis/UsersApi.ts
+apis/VectorStoresApi.ts
 apis/VideosApi.ts
 apis/WebSearchKeysApi.ts
 apis/WorkspaceActivationApi.ts
@@ -137,6 +138,7 @@ docs/AudioSpeechRequest.md
 docs/AuthApi.md
 docs/AuthenticatePasskeyRequest.md
 docs/AuthorizeResponse.md
+docs/AutoChunkingStrategy.md
 docs/AutomaticFallbackPublic.md
 docs/AutomaticFallbacksResponse.md
 docs/BATCHBatchError.md
@@ -268,6 +270,7 @@ docs/CodeExecutionOutputFile.md
 docs/CodeExecutor.md
 docs/ConfigField.md
 docs/ConfigSearchToolSchema.md
+docs/ConnectionProbe.md
 docs/Container.md
 docs/Content.md
 docs/Content1.md
@@ -354,6 +357,7 @@ docs/EndpointAuthPublic.md
 docs/EndpointAuthRequest.md
 docs/EndpointAuthState.md
 docs/ExecutionState.md
+docs/ExpiresAfter.md
 docs/ExplainRequest.md
 docs/ExplainResponse.md
 docs/ExternalEventsRequest.md
@@ -372,7 +376,10 @@ docs/FeedbackSubmission.md
 docs/FetchApi.md
 docs/FetchRequest.md
 docs/FetchResponse.md
+docs/FileCounts.md
 docs/FilesApi.md
+docs/ForgottenVectorStoreList.md
+docs/ForgottenVectorStorePublic.md
 docs/GateDefinitionRequest.md
 docs/GateResultResponse.md
 docs/GateSummaryPublic.md
@@ -466,6 +473,7 @@ docs/KeyScope.md
 docs/KeysApi.md
 docs/KnownProviderSchema.md
 docs/KnownProviderSummarySchema.md
+docs/LastError.md
 docs/Limit.md
 docs/ListedSearchToolSchema.md
 docs/LocationInner.md
@@ -986,6 +994,8 @@ docs/ScopedBudgetResponse.md
 docs/ScopedBudgetsApi.md
 docs/ScoreQuestion.md
 docs/SearchApi.md
+docs/SearchChargeLinePublic.md
+docs/SearchChargePublic.md
 docs/SearchProviderOptionSchema.md
 docs/SearchProviderSchema.md
 docs/SearchRequest.md
@@ -1018,6 +1028,8 @@ docs/SsoLookupRequest.md
 docs/SsoLookupResponse.md
 docs/SsoSessionPublic.md
 docs/State.md
+docs/StaticChunking.md
+docs/StaticChunkingStrategy.md
 docs/Stop.md
 docs/StoredCountryDatabasePublic.md
 docs/StoredPricingTier.md
@@ -1108,6 +1120,21 @@ docs/ValidationError.md
 docs/Value.md
 docs/Value1.md
 docs/VariantLicense.md
+docs/VectorDatabaseConnectionPublic.md
+docs/VectorDatabaseConnectionUpdate.md
+docs/VectorDatabaseConnectionWrite.md
+docs/VectorStoreCreateRequest.md
+docs/VectorStoreCreateRequestChunkingStrategy.md
+docs/VectorStoreDeleted.md
+docs/VectorStoreFileCreateRequest.md
+docs/VectorStoreFileDeleted.md
+docs/VectorStoreFileList.md
+docs/VectorStoreFileObject.md
+docs/VectorStoreFileUpdateRequest.md
+docs/VectorStoreList.md
+docs/VectorStoreObject.md
+docs/VectorStoreUpdateRequest.md
+docs/VectorStoresApi.md
 docs/VerifyEmailRequest.md
 docs/VerifyEmailResponse.md
 docs/VideoError.md
@@ -1229,6 +1256,7 @@ models/AudioContent.ts
 models/AudioSpeechRequest.ts
 models/AuthenticatePasskeyRequest.ts
 models/AuthorizeResponse.ts
+models/AutoChunkingStrategy.ts
 models/AutomaticFallbackPublic.ts
 models/AutomaticFallbacksResponse.ts
 models/BATCHBatchError.ts
@@ -1354,6 +1382,7 @@ models/CodeExecutionOutputFile.ts
 models/CodeExecutor.ts
 models/ConfigField.ts
 models/ConfigSearchToolSchema.ts
+models/ConnectionProbe.ts
 models/Container.ts
 models/Content.ts
 models/Content1.ts
@@ -1437,6 +1466,7 @@ models/EndpointAuthPublic.ts
 models/EndpointAuthRequest.ts
 models/EndpointAuthState.ts
 models/ExecutionState.ts
+models/ExpiresAfter.ts
 models/ExplainRequest.ts
 models/ExplainResponse.ts
 models/ExternalEventsRequest.ts
@@ -1453,6 +1483,9 @@ models/FederationTokenResponse.ts
 models/FeedbackSubmission.ts
 models/FetchRequest.ts
 models/FetchResponse.ts
+models/FileCounts.ts
+models/ForgottenVectorStoreList.ts
+models/ForgottenVectorStorePublic.ts
 models/GateDefinitionRequest.ts
 models/GateResultResponse.ts
 models/GateSummaryPublic.ts
@@ -1538,6 +1571,7 @@ models/KeyLimitUpdate.ts
 models/KeyScope.ts
 models/KnownProviderSchema.ts
 models/KnownProviderSummarySchema.ts
+models/LastError.ts
 models/Limit.ts
 models/ListedSearchToolSchema.ts
 models/LocationInner.ts
@@ -2024,6 +2058,8 @@ models/SavingsByAgentType.ts
 models/SavingsBySwap.ts
 models/ScopedBudgetResponse.ts
 models/ScoreQuestion.ts
+models/SearchChargeLinePublic.ts
+models/SearchChargePublic.ts
 models/SearchProviderOptionSchema.ts
 models/SearchProviderSchema.ts
 models/SearchRequest.ts
@@ -2054,6 +2090,8 @@ models/SsoLookupRequest.ts
 models/SsoLookupResponse.ts
 models/SsoSessionPublic.ts
 models/State.ts
+models/StaticChunking.ts
+models/StaticChunkingStrategy.ts
 models/Stop.ts
 models/StoredCountryDatabasePublic.ts
 models/StoredPricingTier.ts
@@ -2137,6 +2175,20 @@ models/ValidationError.ts
 models/Value.ts
 models/Value1.ts
 models/VariantLicense.ts
+models/VectorDatabaseConnectionPublic.ts
+models/VectorDatabaseConnectionUpdate.ts
+models/VectorDatabaseConnectionWrite.ts
+models/VectorStoreCreateRequest.ts
+models/VectorStoreCreateRequestChunkingStrategy.ts
+models/VectorStoreDeleted.ts
+models/VectorStoreFileCreateRequest.ts
+models/VectorStoreFileDeleted.ts
+models/VectorStoreFileList.ts
+models/VectorStoreFileObject.ts
+models/VectorStoreFileUpdateRequest.ts
+models/VectorStoreList.ts
+models/VectorStoreObject.ts
+models/VectorStoreUpdateRequest.ts
 models/VerifyEmailRequest.ts
 models/VerifyEmailResponse.ts
 models/VideoError.ts
