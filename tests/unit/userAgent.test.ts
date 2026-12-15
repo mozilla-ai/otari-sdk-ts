@@ -1,9 +1,12 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { version } from "../../package.json";
 import { OtariClient } from "../../src/client.js";
 import { ControlPlane } from "../../src/controlPlane.js";
+import { isolateAuthEnv } from "./authHelpers.js";
 
 describe("SDK User-Agent", () => {
+  beforeEach(isolateAuthEnv);
+
   const requests: Array<[string, (client: OtariClient) => Promise<unknown>]> = [
     ["generated inference", (client) => client.listModels()],
     [

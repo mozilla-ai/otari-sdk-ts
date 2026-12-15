@@ -202,6 +202,7 @@ describe("OtariClient auth modes", () => {
     ["hosted_eu_override", "option", eu],
     ["hosted_eu_override", "env", eu],
     ["explicit_origin_over_env", "option", gateway],
+    // README Authentication: a stale hosted token can reach a custom OTARI_API_BASE.
     ["mixed_env_credentials", "env", gateway],
   ])("%s (%s)", async (name, source, origin) => {
     const mock = jsonFetch(200, CHAT_RESPONSE);
@@ -219,6 +220,60 @@ describe("OtariClient auth modes", () => {
     expect(client.platformMode).toBe(true);
     await client.completion({ model: "m", messages: [{ role: "user", content: "Hi" }] });
     expectRequest(mock, `${origin}/api/v1/chat/completions`, hosted);
+  });
+
+  it("self_hosted_env_only", async () => {
+    vi.stubEnv("OTARI_API_BASE", gateway);
+    vi.stubEnv("OTARI_API_KEY", app);
+    const mock = jsonFetch(200, CHAT_RESPONSE);
+    const client = new OtariClient({ fetch: mock.fetch });
+    expect(client.platformMode).toBe(false);
+    await client.completion({ model: "m", messages: [] });
+    expectRequest(mock, `${gateway}/api/v1/chat/completions`, app);
+  });
+
+  describe.each([
+    ["hosted_eu_override", eu, hosted],
+    ["explicit_self_hosted_with_stale_hosted_token", gateway, app],
+  ])("%s", (_name, origin, marker) => {
+    it.each(["audio/speech", "chat/completions"])("posts to %s", async (path) => {
+      vi.stubEnv("OTARI_AI_TOKEN", hosted);
+      vi.stubEnv("OTARI_API_BASE", us);
+      const streaming = path === "chat/completions";
+      const mock = streaming ? sseFetch(200, sseBody()) : jsonFetch(200, null);
+      const client = new OtariClient({
+        apiBase: origin,
+        apiKey: marker === app ? app : undefined,
+        fetch: mock.fetch,
+      });
+      expect(client.platformMode).toBe(marker === hosted);
+      if (streaming) {
+        const stream = await client.completion({ model: "m", messages: [], stream: true });
+        expect((await stream[Symbol.asyncIterator]().next()).done).toBe(true);
+      } else {
+        await client.speech({ model: "m", input: "Hi", voice: "alloy" });
+      }
+      expectRequest(mock, `${origin}/api/v1/${path}`, marker);
+    });
+  });
+
+  // Whether empty strings should count as unset remains an open cross-SDK precedence question.
+  it.each(["OTARI_ADMIN_KEY", "adminKey", "OTARI_API_BASE"])("fails closed for empty %s", (key) => {
+    if (key !== "adminKey") vi.stubEnv(key, "");
+    const mock = jsonFetch(200, null);
+    const create = () =>
+      new OtariClient({
+        platformToken: hosted,
+        adminKey: key === "adminKey" ? "" : undefined,
+        fetch: mock.fetch,
+      });
+    if (key === "OTARI_API_BASE") {
+      expect(create).toThrow("api_base is required");
+    } else {
+      const client = create();
+      expect(() => client.controlPlane).toThrow(OtariError);
+    }
+    expect(mock.calls.length).toBe(0);
   });
 
   // #92: an explicit app key rules out platform fallback for management too.
