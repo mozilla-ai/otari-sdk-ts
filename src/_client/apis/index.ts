@@ -69,6 +69,7 @@ export * from './TracesApi.js';
 export * from './UpdateCheckApi.js';
 export * from './UsageApi.js';
 export * from './UsersApi.js';
+export * from './VectorStoresApi.js';
 export * from './VideosApi.js';
 export * from './WebSearchKeysApi.js';
 export * from './WorkspaceActivationApi.js';

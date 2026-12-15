@@ -13,6 +13,7 @@ Name | Type
 `role` | string
 `toolCalls` | [Array&lt;CCKChoiceDeltaToolCall&gt;](CCKChoiceDeltaToolCall.md)
 `reasoning` | string
+`annotations` | Array&lt;{ [key: string]: any; }&gt;
 `extraContent` | { [key: string]: any; }
 `images` | [Array&lt;CCKImageContent&gt;](CCKImageContent.md)
 
@@ -30,6 +31,7 @@ const example = {
   "role": null,
   "toolCalls": null,
   "reasoning": null,
+  "annotations": null,
   "extraContent": null,
   "images": null,
 } satisfies CCKChoiceDelta

@@ -34,6 +34,8 @@ Name | Type
 `reasoningTokens` | number
 `recovered` | boolean
 `requestId` | string
+`searchCharge` | [SearchChargePublic](SearchChargePublic.md)
+`searchChargeLines` | [Array&lt;SearchChargeLinePublic&gt;](SearchChargeLinePublic.md)
 `spanId` | string
 `startTime` | Date
 `toolCallId` | string
@@ -74,6 +76,8 @@ const example = {
   "reasoningTokens": null,
   "recovered": null,
   "requestId": null,
+  "searchCharge": null,
+  "searchChargeLines": null,
   "spanId": null,
   "startTime": null,
   "toolCallId": null,
