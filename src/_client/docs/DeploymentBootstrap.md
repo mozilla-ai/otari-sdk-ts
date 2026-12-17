@@ -10,6 +10,7 @@ Name | Type
 `docsUrl` | string
 `federationMemberRules` | boolean
 `feedbackEnabled` | boolean
+`ipConsentProviders` | Array&lt;string&gt;
 `mail` | [MailReadiness](MailReadiness.md)
 `maintenanceMode` | boolean
 `oauthProviders` | Array&lt;string&gt;
@@ -35,6 +36,7 @@ const example = {
   "docsUrl": null,
   "federationMemberRules": null,
   "feedbackEnabled": null,
+  "ipConsentProviders": null,
   "mail": null,
   "maintenanceMode": null,
   "oauthProviders": null,

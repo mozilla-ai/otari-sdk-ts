@@ -16,6 +16,7 @@ Name | Type
 `role` | string
 `status` | string
 `workspaceMemberships` | [Array&lt;CallerWorkspaceMembershipPublic&gt;](CallerWorkspaceMembershipPublic.md)
+`workspaces` | [Array&lt;CallerWorkspacePublic&gt;](CallerWorkspacePublic.md)
 
 ## Example
 
@@ -33,6 +34,7 @@ const example = {
   "role": null,
   "status": null,
   "workspaceMemberships": null,
+  "workspaces": null,
 } satisfies OrganizationMembershipContextPublic
 
 console.log(example)

@@ -7,6 +7,7 @@
 Name | Type
 ------------ | -------------
 `fullName` | string
+`ipConsent` | boolean
 `password` | string
 `termsAccepted` | boolean
 `token` | string
@@ -19,6 +20,7 @@ import type { AcceptInvitationRequest } from ''
 // TODO: Update the object below with actual values
 const example = {
   "fullName": null,
+  "ipConsent": null,
   "password": null,
   "termsAccepted": null,
   "token": null,

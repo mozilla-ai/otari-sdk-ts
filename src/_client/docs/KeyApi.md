@@ -197,7 +197,7 @@ example().catch(console.error);
 
 ## keyGetKeyUsageSummary
 
-> UsageSummary keyGetKeyUsageSummary(startDate, endDate, status, statusCode, model, endpoint, provider, source, sourceLabel, tag, priced, tool, countsTowardBudget, deploymentPaid, bucket, dimensions, groupByTag)
+> UsageSummary keyGetKeyUsageSummary(startDate, endDate, status, statusCode, model, endpoint, provider, source, sourceLabel, tag, priced, tool, countsTowardBudget, deploymentPaid, bucket, dimensions, includeSeries, groupByTag)
 
 Get Key Usage Summary
 
@@ -255,6 +255,8 @@ async function example() {
     bucket: bucket_example,
     // Array<'model' | 'user' | 'api_key' | 'source' | 'source_label' | 'endpoint' | 'provider' | 'status_code' | 'tool' | 'none'> | Which breakdowns to compute; repeatable (dimensions=model&dimensions=user). Each value names the \'by_<value>\' response field it fills, except \'status_code\', which fills the failure taxonomy in \'errors_by_status_code\'. Omit for every breakdown (the default); pass \'none\' for a totals-and-series-only response. Each dimension left out skips one GROUP BY scan, so a caller that reads only the tiles or the time series should say so. Fields that were not requested come back empty. (optional)
     dimensions: ...,
+    // boolean | Set false to skip the time series and return an empty series (optional)
+    includeSeries: true,
     // string | A tag key to break spend down by, returned as `by_tag`. Rows that do not carry the tag group under a null key. (optional)
     groupByTag: groupByTag_example,
   } satisfies KeyGetKeyUsageSummaryRequest;
@@ -292,6 +294,7 @@ example().catch(console.error);
 | **deploymentPaid** | `boolean` | Filter by who paid the provider: true &#x3D; only rows served on a credential the deployment pays for (a hosted provider), false &#x3D; every other row | [Optional] [Defaults to `undefined`] |
 | **bucket** | `hour`, `day` | Time-series granularity: \&#39;hour\&#39; or \&#39;day\&#39; | [Optional] [Defaults to `&#39;day&#39;`] [Enum: hour, day] |
 | **dimensions** | `model`, `user`, `api_key`, `source`, `source_label`, `endpoint`, `provider`, `status_code`, `tool`, `none` | Which breakdowns to compute; repeatable (dimensions&#x3D;model&amp;dimensions&#x3D;user). Each value names the \&#39;by_&lt;value&gt;\&#39; response field it fills, except \&#39;status_code\&#39;, which fills the failure taxonomy in \&#39;errors_by_status_code\&#39;. Omit for every breakdown (the default); pass \&#39;none\&#39; for a totals-and-series-only response. Each dimension left out skips one GROUP BY scan, so a caller that reads only the tiles or the time series should say so. Fields that were not requested come back empty. | [Optional] [Enum: model, user, api_key, source, source_label, endpoint, provider, status_code, tool, none] |
+| **includeSeries** | `boolean` | Set false to skip the time series and return an empty series | [Optional] [Defaults to `true`] |
 | **groupByTag** | `string` | A tag key to break spend down by, returned as &#x60;by_tag&#x60;. Rows that do not carry the tag group under a null key. | [Optional] [Defaults to `undefined`] |
 
 ### Return type

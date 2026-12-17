@@ -1,15 +1,17 @@
 
 # SearchChargeLinePublic
 
-One web search charge line settled on a model request\'s usage row.
+One web search or provider code execution charge line settled on a model request\'s usage row.
 
 ## Properties
 
 Name | Type
 ------------ | -------------
 `cost` | number
+`estimate` | boolean
 `label` | string
 `per` | string
+`ratePriced` | boolean
 `units` | number
 
 ## Example
@@ -20,8 +22,10 @@ import type { SearchChargeLinePublic } from ''
 // TODO: Update the object below with actual values
 const example = {
   "cost": null,
+  "estimate": null,
   "label": null,
   "per": null,
+  "ratePriced": null,
   "units": null,
 } satisfies SearchChargeLinePublic
 

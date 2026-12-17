@@ -8,6 +8,7 @@ What one branch of one repository cost in the window.
 Name | Type
 ------------ | -------------
 `branch` | string
+`budget` | [TaskBudget](TaskBudget.md)
 `cost` | number
 `firstActivity` | string
 `lastActivity` | string
@@ -24,6 +25,7 @@ import type { Receipt } from ''
 // TODO: Update the object below with actual values
 const example = {
   "branch": null,
+  "budget": null,
   "cost": null,
   "firstActivity": null,
   "lastActivity": null,

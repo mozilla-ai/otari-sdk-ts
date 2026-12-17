@@ -1,7 +1,7 @@
 
 # CallerWorkspaceMembershipPublic
 
-One workspace the caller belongs to, and their role in it.  Carried on the membership context so the shell can populate its workspace switcher and choose a default from the first authenticated call, rather than listing workspaces and then asking for the caller\'s role in each. Only the caller\'s own memberships appear, so this is not a directory of the organization\'s workspaces: an admin sees the ones they joined, and the workspace list endpoint remains the way to see the rest.
+One workspace the caller was added to, and the role they were given in it.  An organization owner or admin is a member of every workspace, added to it or not: ``CallerWorkspacePublic`` lists those.
 
 ## Properties
 

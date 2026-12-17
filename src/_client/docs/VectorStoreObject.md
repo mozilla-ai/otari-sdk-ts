@@ -20,6 +20,7 @@ Name | Type
 `object` | string
 `status` | string
 `usageBytes` | number
+`visibility` | string
 
 ## Example
 
@@ -41,6 +42,7 @@ const example = {
   "object": null,
   "status": null,
   "usageBytes": null,
+  "visibility": null,
 } satisfies VectorStoreObject
 
 console.log(example)

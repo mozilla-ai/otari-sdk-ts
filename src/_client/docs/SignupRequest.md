@@ -11,6 +11,7 @@ Name | Type
 `email` | string
 `fullName` | string
 `invite` | string
+`ipConsent` | boolean
 `password` | string
 `termsAccepted` | boolean
 
@@ -25,6 +26,7 @@ const example = {
   "email": null,
   "fullName": null,
   "invite": null,
+  "ipConsent": null,
   "password": null,
   "termsAccepted": null,
 } satisfies SignupRequest

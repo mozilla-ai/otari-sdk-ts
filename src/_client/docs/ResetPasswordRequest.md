@@ -6,6 +6,7 @@
 
 Name | Type
 ------------ | -------------
+`ipConsent` | boolean
 `newPassword` | string
 `termsAccepted` | boolean
 `token` | string
@@ -17,6 +18,7 @@ import type { ResetPasswordRequest } from ''
 
 // TODO: Update the object below with actual values
 const example = {
+  "ipConsent": null,
   "newPassword": null,
   "termsAccepted": null,
   "token": null,
