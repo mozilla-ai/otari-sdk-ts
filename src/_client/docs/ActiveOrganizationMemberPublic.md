@@ -18,6 +18,7 @@ Name | Type
 `invitationId` | string
 `isSsoAccount` | boolean
 `organizationMemberId` | string
+`pendingWorkspaces` | [Array&lt;MemberPendingWorkspacePublic&gt;](MemberPendingWorkspacePublic.md)
 `role` | string
 `status` | string
 `updatedAt` | Date
@@ -42,6 +43,7 @@ const example = {
   "invitationId": null,
   "isSsoAccount": null,
   "organizationMemberId": null,
+  "pendingWorkspaces": null,
   "role": null,
   "status": null,
   "updatedAt": null,

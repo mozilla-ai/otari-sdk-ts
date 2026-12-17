@@ -558,7 +558,7 @@ example().catch(console.error);
 
 Remove Workspace Member
 
-Remove a member from a workspace. Idempotent.
+Remove a member from a workspace. Idempotent.  An organization owner or admin is removed only by someone who outranks them in the organization: an organization owner for an owner, an organization owner or admin for an admin. A workspace owner or admin who is neither is refused.
 
 ### Example
 
@@ -624,6 +624,7 @@ example().catch(console.error);
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 | **200** | Successful Response |  -  |
+| **403** | The caller does not manage the workspace, or the member is an organization owner or admin the caller does not outrank in the organization. |  -  |
 | **422** | Validation Error |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
@@ -712,7 +713,7 @@ example().catch(console.error);
 
 Update Workspace Member Role
 
-Change a workspace member\&#39;s role.
+Change a workspace member\&#39;s role.  An organization owner\&#39;s or admin\&#39;s workspace role is changed only by someone who outranks them in the organization: an organization owner for an owner, an organization owner or admin for an admin. A workspace owner or admin who is neither is refused.
 
 ### Example
 
@@ -781,6 +782,7 @@ example().catch(console.error);
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 | **200** | Successful Response |  -  |
+| **403** | The caller does not manage the workspace, or the member is an organization owner or admin the caller does not outrank in the organization. |  -  |
 | **422** | Validation Error |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)

@@ -14,6 +14,7 @@ Name | Type
 `fileIds` | Array&lt;string&gt;
 `metadata` | { [key: string]: string; }
 `name` | string
+`visibility` | string
 
 ## Example
 
@@ -29,6 +30,7 @@ const example = {
   "fileIds": null,
   "metadata": null,
   "name": null,
+  "visibility": null,
 } satisfies VectorStoreCreateRequest
 
 console.log(example)

@@ -8,6 +8,7 @@ The authorization code a provider handed the browser.  No ``redirect_uri``: this
 Name | Type
 ------------ | -------------
 `code` | string
+`ipConsent` | boolean
 `state` | string
 `termsAccepted` | boolean
 
@@ -19,6 +20,7 @@ import type { OAuthCallbackRequest } from ''
 // TODO: Update the object below with actual values
 const example = {
   "code": null,
+  "ipConsent": null,
   "state": null,
   "termsAccepted": null,
 } satisfies OAuthCallbackRequest

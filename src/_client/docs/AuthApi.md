@@ -29,6 +29,7 @@ All URIs are relative to *http://localhost*
 | [**authSetDashboardPassword**](AuthApi.md#authsetdashboardpassword) | **PUT** /api/v1/auth/password | Set Dashboard Password |
 | [**authSignup**](AuthApi.md#authsignup) | **POST** /api/v1/auth/signup | Signup |
 | [**authUpdateOwnAvatar**](AuthApi.md#authupdateownavatar) | **PUT** /api/v1/auth/profile/avatar | Update Own Avatar |
+| [**authUpdateOwnIpConsent**](AuthApi.md#authupdateownipconsent) | **PUT** /api/v1/auth/profile/ip-consent | Update Own Ip Consent |
 | [**authUpdateOwnProfile**](AuthApi.md#authupdateownprofile) | **PATCH** /api/v1/auth/profile | Update Own Profile |
 | [**authValidateResetLink**](AuthApi.md#authvalidateresetlink) | **POST** /api/v1/auth/password/reset/validate | Validate Reset Link |
 | [**authValidateVerificationLink**](AuthApi.md#authvalidateverificationlink) | **POST** /api/v1/auth/verify-email/validate | Validate Verification Link |
@@ -1754,6 +1755,80 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **updateAvatarRequest** | [UpdateAvatarRequest](UpdateAvatarRequest.md) |  | |
+
+### Return type
+
+[**CallerIdentityPublic**](CallerIdentityPublic.md)
+
+### Authorization
+
+[XApiKeyAuth](../README.md#XApiKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth)
+
+### HTTP request headers
+
+- **Content-Type**: `application/json`
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | Successful Response |  -  |
+| **422** | Validation Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## authUpdateOwnIpConsent
+
+> CallerIdentityPublic authUpdateOwnIpConsent(updateIpConsentRequest)
+
+Update Own Ip Consent
+
+Give or withdraw the caller\&#39;s consent to the deployment storing their IP address.  A provider listed in &#x60;&#x60;ip_consent_providers&#x60;&#x60; serves the caller\&#39;s own keys and sessions only while they hold this consent. Always the caller\&#39;s own identity, and the same answer as &#x60;&#x60;PATCH&#x60;&#x60;.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  AuthApi,
+} from '';
+import type { AuthUpdateOwnIpConsentRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const config = new Configuration({ 
+    // To configure API key authorization: XApiKeyAuth
+    apiKey: "YOUR API KEY",
+    // To configure API key authorization: ApiKeyAuth
+    apiKey: "YOUR API KEY",
+  });
+  const api = new AuthApi(config);
+
+  const body = {
+    // UpdateIpConsentRequest
+    updateIpConsentRequest: ...,
+  } satisfies AuthUpdateOwnIpConsentRequest;
+
+  try {
+    const data = await api.authUpdateOwnIpConsent(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **updateIpConsentRequest** | [UpdateIpConsentRequest](UpdateIpConsentRequest.md) |  | |
 
 ### Return type
 

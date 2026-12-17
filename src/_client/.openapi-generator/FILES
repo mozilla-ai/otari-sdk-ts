@@ -233,6 +233,7 @@ docs/CallerIdentityPublic.md
 docs/CallerOrganizationMembershipPublic.md
 docs/CallerOrganizationMembershipsPublic.md
 docs/CallerWorkspaceMembershipPublic.md
+docs/CallerWorkspacePublic.md
 docs/CandidateResponse.md
 docs/CatalogApi.md
 docs/CatalogCapabilities.md
@@ -726,6 +727,8 @@ docs/MailedLinkStatus.md
 docs/MailedLinkStatusResponse.md
 docs/MaintenanceMode.md
 docs/ManagedTool.md
+docs/ManagedVectorStore.md
+docs/ManagedVectorStoreList.md
 docs/McpApi.md
 docs/McpCatalogApi.md
 docs/McpCatalogServerPublic.md
@@ -770,6 +773,7 @@ docs/McpToolWarning.md
 docs/McpToolsResponse.md
 docs/MemberAttributionPublic.md
 docs/MemberCeilingPublic.md
+docs/MemberPendingWorkspacePublic.md
 docs/MemberWorkspacePlacementPublic.md
 docs/Message.md
 docs/MessageResponse.md
@@ -1042,6 +1046,9 @@ docs/SubagentSavingsTotals.md
 docs/SubagentUsageLine.md
 docs/SwitchActiveOrganizationRequest.md
 docs/System.md
+docs/TaskBudget.md
+docs/TaskBudgetState.md
+docs/TaskBudgetUpdate.md
 docs/TaskContextRecorded.md
 docs/TaskContextReport.md
 docs/TestServiceRequest.md
@@ -1066,11 +1073,13 @@ docs/ToolsResponse.md
 docs/TraceBucketPublic.md
 docs/TraceContentPolicyPublic.md
 docs/TraceCountPublic.md
+docs/TraceCountsByUserPublic.md
 docs/TraceDetailPublic.md
 docs/TraceListItemPublic.md
 docs/TraceListPublic.md
 docs/TraceSeriesPublic.md
 docs/TraceSummaryPublic.md
+docs/TraceUserCountPublic.md
 docs/TracesApi.md
 docs/True.md
 docs/TurnPublic.md
@@ -1085,6 +1094,7 @@ docs/UpdateCheckAdvisory.md
 docs/UpdateCheckAnswer.md
 docs/UpdateCheckApi.md
 docs/UpdateCheckStatus.md
+docs/UpdateIpConsentRequest.md
 docs/UpdateKeyRequest.md
 docs/UpdateMaintenanceModeRequest.md
 docs/UpdateOwnKeyRequest.md
@@ -1095,6 +1105,7 @@ docs/UpdateSettingsRequest.md
 docs/UpdateToolSettingsRequest.md
 docs/UpdateUserRequest.md
 docs/UsageApi.md
+docs/UsageCost.md
 docs/UsageCount.md
 docs/UsageDeleteRequest.md
 docs/UsageDeleteResult.md
@@ -1348,6 +1359,7 @@ models/CallerIdentityPublic.ts
 models/CallerOrganizationMembershipPublic.ts
 models/CallerOrganizationMembershipsPublic.ts
 models/CallerWorkspaceMembershipPublic.ts
+models/CallerWorkspacePublic.ts
 models/CandidateResponse.ts
 models/CatalogCapabilities.ts
 models/CatalogCapability.ts
@@ -1824,6 +1836,8 @@ models/MailedLinkStatus.ts
 models/MailedLinkStatusResponse.ts
 models/MaintenanceMode.ts
 models/ManagedTool.ts
+models/ManagedVectorStore.ts
+models/ManagedVectorStoreList.ts
 models/McpCatalogServerPublic.ts
 models/McpCatalogServersPublic.ts
 models/McpCatalogSyncRequest.ts
@@ -1864,6 +1878,7 @@ models/McpToolWarning.ts
 models/McpToolsResponse.ts
 models/MemberAttributionPublic.ts
 models/MemberCeilingPublic.ts
+models/MemberPendingWorkspacePublic.ts
 models/MemberWorkspacePlacementPublic.ts
 models/Message.ts
 models/MessageResponse.ts
@@ -2104,6 +2119,9 @@ models/SubagentSavingsTotals.ts
 models/SubagentUsageLine.ts
 models/SwitchActiveOrganizationRequest.ts
 models/System.ts
+models/TaskBudget.ts
+models/TaskBudgetState.ts
+models/TaskBudgetUpdate.ts
 models/TaskContextRecorded.ts
 models/TaskContextReport.ts
 models/TestServiceRequest.ts
@@ -2125,11 +2143,13 @@ models/ToolsResponse.ts
 models/TraceBucketPublic.ts
 models/TraceContentPolicyPublic.ts
 models/TraceCountPublic.ts
+models/TraceCountsByUserPublic.ts
 models/TraceDetailPublic.ts
 models/TraceListItemPublic.ts
 models/TraceListPublic.ts
 models/TraceSeriesPublic.ts
 models/TraceSummaryPublic.ts
+models/TraceUserCountPublic.ts
 models/True.ts
 models/TurnPublic.ts
 models/UnitChargeLine.ts
@@ -2142,6 +2162,7 @@ models/UpdateBudgetRequest.ts
 models/UpdateCheckAdvisory.ts
 models/UpdateCheckAnswer.ts
 models/UpdateCheckStatus.ts
+models/UpdateIpConsentRequest.ts
 models/UpdateKeyRequest.ts
 models/UpdateMaintenanceModeRequest.ts
 models/UpdateOwnKeyRequest.ts
@@ -2151,6 +2172,7 @@ models/UpdateSearchToolRequest.ts
 models/UpdateSettingsRequest.ts
 models/UpdateToolSettingsRequest.ts
 models/UpdateUserRequest.ts
+models/UsageCost.ts
 models/UsageCount.ts
 models/UsageDeleteRequest.ts
 models/UsageDeleteResult.ts

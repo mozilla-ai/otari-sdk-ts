@@ -8,6 +8,7 @@ The authorization code a provider handed the browser, for a sign-in through one 
 Name | Type
 ------------ | -------------
 `code` | string
+`ipConsent` | boolean
 `iss` | string
 `state` | string
 `termsAccepted` | boolean
@@ -20,6 +21,7 @@ import type { SsoCallbackRequest } from ''
 // TODO: Update the object below with actual values
 const example = {
   "code": null,
+  "ipConsent": null,
   "iss": null,
   "state": null,
   "termsAccepted": null,

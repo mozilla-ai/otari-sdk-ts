@@ -6,6 +6,7 @@ All URIs are relative to *http://localhost*
 |------------- | ------------- | -------------|
 | [**organizationUsageCountOrganizationUsage**](OrganizationUsageApi.md#organizationusagecountorganizationusage) | **GET** /api/v1/organizations/me/usage/count | Count Organization Usage |
 | [**organizationUsageListOrganizationUsage**](OrganizationUsageApi.md#organizationusagelistorganizationusage) | **GET** /api/v1/organizations/me/usage | List Organization Usage |
+| [**organizationUsageOrganizationUsageCost**](OrganizationUsageApi.md#organizationusageorganizationusagecost) | **GET** /api/v1/organizations/me/usage/cost | Organization Usage Cost |
 | [**organizationUsageOrganizationUsageSeries**](OrganizationUsageApi.md#organizationusageorganizationusageseries) | **GET** /api/v1/organizations/me/usage/series | Organization Usage Series |
 | [**organizationUsageOrganizationUsageSummary**](OrganizationUsageApi.md#organizationusageorganizationusagesummary) | **GET** /api/v1/organizations/me/usage/summary | Organization Usage Summary |
 | [**organizationUsageReadSubagentSavings**](OrganizationUsageApi.md#organizationusagereadsubagentsavings) | **GET** /api/v1/organizations/me/subagent-savings | Read Subagent Savings |
@@ -268,6 +269,89 @@ example().catch(console.error);
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
 
 
+## organizationUsageOrganizationUsageCost
+
+> UsageCost organizationUsageOrganizationUsageCost(startDate, endDate, userId, workspaceId)
+
+Organization Usage Cost
+
+Total cost over the same bounded window and visible requests as the organization summary.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  OrganizationUsageApi,
+} from '';
+import type { OrganizationUsageOrganizationUsageCostRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const config = new Configuration({ 
+    // To configure API key authorization: XApiKeyAuth
+    apiKey: "YOUR API KEY",
+    // To configure API key authorization: ApiKeyAuth
+    apiKey: "YOUR API KEY",
+  });
+  const api = new OrganizationUsageApi(config);
+
+  const body = {
+    // Date | Return logs with timestamp >= start_date (ISO 8601 or Unix epoch seconds) (optional)
+    startDate: 2013-10-20T19:20:30+01:00,
+    // Date | Return logs with timestamp < end_date (ISO 8601 or Unix epoch seconds) (optional)
+    endDate: 2013-10-20T19:20:30+01:00,
+    // Array<string> | Filter to one or more users; repeatable (user_id=a&user_id=b). Several values match any of them. At most 50 per call. (optional)
+    userId: ...,
+    // string | Only usage recorded in this workspace. (optional)
+    workspaceId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+  } satisfies OrganizationUsageOrganizationUsageCostRequest;
+
+  try {
+    const data = await api.organizationUsageOrganizationUsageCost(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **startDate** | `Date` | Return logs with timestamp &gt;&#x3D; start_date (ISO 8601 or Unix epoch seconds) | [Optional] [Defaults to `undefined`] |
+| **endDate** | `Date` | Return logs with timestamp &lt; end_date (ISO 8601 or Unix epoch seconds) | [Optional] [Defaults to `undefined`] |
+| **userId** | `Array<string>` | Filter to one or more users; repeatable (user_id&#x3D;a&amp;user_id&#x3D;b). Several values match any of them. At most 50 per call. | [Optional] |
+| **workspaceId** | `string` | Only usage recorded in this workspace. | [Optional] [Defaults to `undefined`] |
+
+### Return type
+
+[**UsageCost**](UsageCost.md)
+
+### Authorization
+
+[XApiKeyAuth](../README.md#XApiKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | Successful Response |  -  |
+| **422** | Validation Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
 ## organizationUsageOrganizationUsageSeries
 
 > UsageGroupedSeries organizationUsageOrganizationUsageSeries(groupBy, startDate, endDate, userId, status, statusCode, model, endpoint, provider, source, sourceLabel, tag, apiKeyId, priced, tool, countsTowardBudget, deploymentPaid, workspaceId, bucket)
@@ -398,11 +482,11 @@ example().catch(console.error);
 
 ## organizationUsageOrganizationUsageSummary
 
-> UsageSummary organizationUsageOrganizationUsageSummary(startDate, endDate, userId, status, statusCode, model, endpoint, provider, source, sourceLabel, tag, apiKeyId, priced, tool, countsTowardBudget, deploymentPaid, workspaceId, bucket, dimensions, groupByTag)
+> UsageSummary organizationUsageOrganizationUsageSummary(startDate, endDate, userId, status, statusCode, model, endpoint, provider, source, sourceLabel, tag, apiKeyId, priced, tool, countsTowardBudget, deploymentPaid, workspaceId, bucket, dimensions, includeSeries, groupByTag)
 
 Organization Usage Summary
 
-Aggregate spend, tokens and request volume for the caller\&#39;s organization.  The tenant-scoped counterpart of &#x60;&#x60;GET /api/v1/usage/summary&#x60;&#x60;, running the same aggregation over a narrower row set: the same bounded window, the same breakdowns, the same &#x60;&#x60;dimensions&#x60;&#x60; selector for paying only for the passes a caller reads. The breakdown by user names the people inside the caller\&#39;s own scope, which is the roster they can already read.
+Aggregate spend, tokens and request volume for the caller\&#39;s organization.  Organization owners and admins see all usage in the organization. Everyone else sees their own usage across their workspaces plus all other usage in workspaces where they are an owner or admin. Members and viewers see only their own usage in each workspace they do not manage. The same scope applies to the log, count, series and user and API key breakdowns.
 
 ### Example
 
@@ -462,6 +546,8 @@ async function example() {
     bucket: bucket_example,
     // Array<'model' | 'user' | 'api_key' | 'source' | 'source_label' | 'endpoint' | 'provider' | 'status_code' | 'tool' | 'none'> | Which breakdowns to compute; repeatable (dimensions=model&dimensions=user). Each value names the \'by_<value>\' response field it fills, except \'status_code\', which fills the failure taxonomy in \'errors_by_status_code\'. Omit for every breakdown (the default); pass \'none\' for a totals-and-series-only response. Each dimension left out skips one GROUP BY scan, so a caller that reads only the tiles or the time series should say so. Fields that were not requested come back empty. (optional)
     dimensions: ...,
+    // boolean | Set false to skip the time series and return an empty series (optional)
+    includeSeries: true,
     // string | A tag key to break spend down by, returned as `by_tag`. Rows that do not carry the tag group under a null key. (optional)
     groupByTag: groupByTag_example,
   } satisfies OrganizationUsageOrganizationUsageSummaryRequest;
@@ -502,6 +588,7 @@ example().catch(console.error);
 | **workspaceId** | `string` | Only usage recorded in this workspace. | [Optional] [Defaults to `undefined`] |
 | **bucket** | `hour`, `day` | Time-series granularity: \&#39;hour\&#39; or \&#39;day\&#39; | [Optional] [Defaults to `&#39;day&#39;`] [Enum: hour, day] |
 | **dimensions** | `model`, `user`, `api_key`, `source`, `source_label`, `endpoint`, `provider`, `status_code`, `tool`, `none` | Which breakdowns to compute; repeatable (dimensions&#x3D;model&amp;dimensions&#x3D;user). Each value names the \&#39;by_&lt;value&gt;\&#39; response field it fills, except \&#39;status_code\&#39;, which fills the failure taxonomy in \&#39;errors_by_status_code\&#39;. Omit for every breakdown (the default); pass \&#39;none\&#39; for a totals-and-series-only response. Each dimension left out skips one GROUP BY scan, so a caller that reads only the tiles or the time series should say so. Fields that were not requested come back empty. | [Optional] [Enum: model, user, api_key, source, source_label, endpoint, provider, status_code, tool, none] |
+| **includeSeries** | `boolean` | Set false to skip the time series and return an empty series | [Optional] [Defaults to `true`] |
 | **groupByTag** | `string` | A tag key to break spend down by, returned as &#x60;by_tag&#x60;. Rows that do not carry the tag group under a null key. | [Optional] [Defaults to `undefined`] |
 
 ### Return type

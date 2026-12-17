@@ -12,6 +12,7 @@ Name | Type
 `email` | string
 `fullName` | string
 `hasPassword` | boolean
+`ipConsentedAt` | Date
 `signsInWithAProvider` | boolean
 `userId` | string
 
@@ -27,6 +28,7 @@ const example = {
   "email": null,
   "fullName": null,
   "hasPassword": null,
+  "ipConsentedAt": null,
   "signsInWithAProvider": null,
   "userId": null,
 } satisfies CallerIdentityPublic

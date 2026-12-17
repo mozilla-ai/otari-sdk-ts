@@ -5,6 +5,7 @@ All URIs are relative to *http://localhost*
 | Method | HTTP request | Description |
 |------------- | ------------- | -------------|
 | [**tracesCountTraces**](TracesApi.md#tracescounttraces) | **GET** /api/v1/traces/count | Count Traces |
+| [**tracesCountTracesByUser**](TracesApi.md#tracescounttracesbyuser) | **GET** /api/v1/traces/count/by-user | Count Traces By User |
 | [**tracesGetTrace**](TracesApi.md#tracesgettrace) | **GET** /api/v1/traces/{trace_id} | Get Trace |
 | [**tracesGetTraceContentPolicy**](TracesApi.md#tracesgettracecontentpolicy) | **GET** /api/v1/trace-content/policy | Get Trace Content Policy |
 | [**tracesListBreakGlassReads**](TracesApi.md#traceslistbreakglassreads) | **GET** /api/v1/traces/audit/break-glass | List Break Glass Reads |
@@ -96,6 +97,107 @@ example().catch(console.error);
 ### Return type
 
 [**TraceCountPublic**](TraceCountPublic.md)
+
+### Authorization
+
+[XApiKeyAuth](../README.md#XApiKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | Successful Response |  -  |
+| **422** | Validation Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## tracesCountTracesByUser
+
+> TraceCountsByUserPublic tracesCountTracesByUser(workspaceId, start, end, userId, apiKeyId, model, harness, sessionSource, hasError, q)
+
+Count Traces By User
+
+Count the agent sessions that match, per user. Sessions that name no user are left out.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  TracesApi,
+} from '';
+import type { TracesCountTracesByUserRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const config = new Configuration({ 
+    // To configure API key authorization: XApiKeyAuth
+    apiKey: "YOUR API KEY",
+    // To configure API key authorization: ApiKeyAuth
+    apiKey: "YOUR API KEY",
+  });
+  const api = new TracesApi(config);
+
+  const body = {
+    // string | Only sessions in this workspace. Narrows the caller\'s scope; never widens it. (optional)
+    workspaceId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+    // Date | Sessions active at or after this instant (ISO 8601). (optional)
+    start: 2013-10-20T19:20:30+01:00,
+    // Date | Sessions started before this instant (ISO 8601). (optional)
+    end: 2013-10-20T19:20:30+01:00,
+    // Array<string> | Owning users. (optional)
+    userId: ...,
+    // Array<string> | API keys. (optional)
+    apiKeyId: ...,
+    // Array<string> | Sessions with an LLM call recorded under any of these model ids (exact match). (optional)
+    model: ...,
+    // Array<string> | Agent harnesses. (optional)
+    harness: ...,
+    // Array<'client' | 'harness' | 'otlp' | 'none'> | What grouped the session. (optional)
+    sessionSource: ...,
+    // boolean | Only sessions with, or without, an unrecovered error. (optional)
+    hasError: true,
+    // string | Part of a trace id, session name, harness or user id, in any case. (optional)
+    q: q_example,
+  } satisfies TracesCountTracesByUserRequest;
+
+  try {
+    const data = await api.tracesCountTracesByUser(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **workspaceId** | `string` | Only sessions in this workspace. Narrows the caller\&#39;s scope; never widens it. | [Optional] [Defaults to `undefined`] |
+| **start** | `Date` | Sessions active at or after this instant (ISO 8601). | [Optional] [Defaults to `undefined`] |
+| **end** | `Date` | Sessions started before this instant (ISO 8601). | [Optional] [Defaults to `undefined`] |
+| **userId** | `Array<string>` | Owning users. | [Optional] |
+| **apiKeyId** | `Array<string>` | API keys. | [Optional] |
+| **model** | `Array<string>` | Sessions with an LLM call recorded under any of these model ids (exact match). | [Optional] |
+| **harness** | `Array<string>` | Agent harnesses. | [Optional] |
+| **sessionSource** | `client`, `harness`, `otlp`, `none` | What grouped the session. | [Optional] [Enum: client, harness, otlp, none] |
+| **hasError** | `boolean` | Only sessions with, or without, an unrecovered error. | [Optional] [Defaults to `undefined`] |
+| **q** | `string` | Part of a trace id, session name, harness or user id, in any case. | [Optional] [Defaults to `undefined`] |
+
+### Return type
+
+[**TraceCountsByUserPublic**](TraceCountsByUserPublic.md)
 
 ### Authorization
 

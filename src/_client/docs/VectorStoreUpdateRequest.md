@@ -1,7 +1,7 @@
 
 # VectorStoreUpdateRequest
 
-OpenAI\'s modify request. ``embedding_model`` and ``embedding_dimension`` are accepted only to be refused.
+OpenAI\'s modify request, plus ``visibility``. ``embedding_model`` and ``embedding_dimension`` are refused.
 
 ## Properties
 
@@ -12,6 +12,7 @@ Name | Type
 `expiresAfter` | [ExpiresAfter](ExpiresAfter.md)
 `metadata` | { [key: string]: string; }
 `name` | string
+`visibility` | string
 
 ## Example
 
@@ -25,6 +26,7 @@ const example = {
   "expiresAfter": null,
   "metadata": null,
   "name": null,
+  "visibility": null,
 } satisfies VectorStoreUpdateRequest
 
 console.log(example)
