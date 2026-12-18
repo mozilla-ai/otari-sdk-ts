@@ -78,9 +78,7 @@ apis/WorkspaceMemberBudgetPoliciesApi.ts
 apis/WorkspaceWebSearchApi.ts
 apis/WorkspacesApi.ts
 apis/index.ts
-docs/AcceptInvitationRequest.md
-docs/AcceptInvitationResultPublic.md
-docs/AcceptedMembershipPublic.md
+docs/AcceptedInvitationPublic.md
 docs/AcceptedSnapshotResponse.md
 docs/AccessTokenCreate.md
 docs/AccessTokenCreated.md
@@ -171,9 +169,8 @@ docs/BudgetResponse.md
 docs/BudgetsApi.md
 docs/BuiltInGuardrailCatalog.md
 docs/BuiltInGuardrailSpec.md
-docs/BulkInvitationFailurePublic.md
+docs/BulkInvitationsPublic.md
 docs/BulkInviteOrganizationMembersRequest.md
-docs/BulkInviteOrganizationMembersResultPublic.md
 docs/CCCacheCreationTokenDetails.md
 docs/CCChatCompletionAudio.md
 docs/CCChatCompletionMessage.md
@@ -458,11 +455,14 @@ docs/Input2.md
 docs/Input3.md
 docs/Instructions.md
 docs/Instructions1.md
-docs/InvitationNextStep.md
-docs/InvitationPreviewPublic.md
+docs/InvitationFactsPublic.md
+docs/InvitationResendPublic.md
+docs/InvitationState.md
+docs/InvitationTokenRequest.md
+docs/InvitationWorkspacePublic.md
 docs/InvitationsApi.md
 docs/InviteOrganizationMemberRequest.md
-docs/InviteOrganizationMemberResultPublic.md
+docs/IssuedInvitationPublic.md
 docs/JudgeVerdictRequest.md
 docs/KeyApi.md
 docs/KeyBudgetPublic.md
@@ -850,6 +850,8 @@ docs/OrganizationGuardrailTestResult.md
 docs/OrganizationGuardrailUpdate.md
 docs/OrganizationGuardrailsApi.md
 docs/OrganizationGuardrailsPublic.md
+docs/OrganizationInvitationPublic.md
+docs/OrganizationInvitationsPublic.md
 docs/OrganizationKeysApi.md
 docs/OrganizationMcpServerLimit.md
 docs/OrganizationMcpServerWorkspace.md
@@ -886,8 +888,6 @@ docs/OwnSpendCeilingsPublic.md
 docs/PasskeySessionResponse.md
 docs/PasswordLinkPublic.md
 docs/PasswordResponse.md
-docs/PendingOrganizationInvitationPublic.md
-docs/PendingOrganizationInvitationsPublic.md
 docs/PinnedTrafficPublic.md
 docs/PlatformBreakGlassCreate.md
 docs/PlatformConnectApi.md
@@ -961,6 +961,7 @@ docs/ReceiptSession.md
 docs/ReceiptsApi.md
 docs/RecommendationRefusal.md
 docs/ReencryptSearchToolsResponse.md
+docs/RefusedAddressPublic.md
 docs/RegisterPasskeyRequest.md
 docs/RequestPasswordResetRequest.md
 docs/RequestPasswordResetResponse.md
@@ -972,6 +973,7 @@ docs/RerankRequest.md
 docs/RerankResponse.md
 docs/RerankResult.md
 docs/RerankUsage.md
+docs/ResendRefusal.md
 docs/ResendVerificationRequest.md
 docs/ResendVerificationResponse.md
 docs/ResetPasswordRequest.md
@@ -1126,7 +1128,6 @@ docs/UserId.md
 docs/UserInput.md
 docs/UserResponse.md
 docs/UsersApi.md
-docs/ValidateInvitationRequest.md
 docs/ValidationError.md
 docs/Value.md
 docs/Value1.md
@@ -1213,9 +1214,7 @@ docs/WorkspacesPublic.md
 docs/WorstAllocationResponse.md
 docs/Write.md
 index.ts
-models/AcceptInvitationRequest.ts
-models/AcceptInvitationResultPublic.ts
-models/AcceptedMembershipPublic.ts
+models/AcceptedInvitationPublic.ts
 models/AcceptedSnapshotResponse.ts
 models/AccessTokenCreate.ts
 models/AccessTokenCreated.ts
@@ -1297,9 +1296,8 @@ models/BudgetResetLogResponse.ts
 models/BudgetResponse.ts
 models/BuiltInGuardrailCatalog.ts
 models/BuiltInGuardrailSpec.ts
-models/BulkInvitationFailurePublic.ts
+models/BulkInvitationsPublic.ts
 models/BulkInviteOrganizationMembersRequest.ts
-models/BulkInviteOrganizationMembersResultPublic.ts
 models/CCCacheCreationTokenDetails.ts
 models/CCChatCompletionAudio.ts
 models/CCChatCompletionMessage.ts
@@ -1570,10 +1568,13 @@ models/Input2.ts
 models/Input3.ts
 models/Instructions.ts
 models/Instructions1.ts
-models/InvitationNextStep.ts
-models/InvitationPreviewPublic.ts
+models/InvitationFactsPublic.ts
+models/InvitationResendPublic.ts
+models/InvitationState.ts
+models/InvitationTokenRequest.ts
+models/InvitationWorkspacePublic.ts
 models/InviteOrganizationMemberRequest.ts
-models/InviteOrganizationMemberResultPublic.ts
+models/IssuedInvitationPublic.ts
 models/JudgeVerdictRequest.ts
 models/KeyBudgetPublic.ts
 models/KeyEndUsersPublic.ts
@@ -1946,6 +1947,8 @@ models/OrganizationGuardrailTest.ts
 models/OrganizationGuardrailTestResult.ts
 models/OrganizationGuardrailUpdate.ts
 models/OrganizationGuardrailsPublic.ts
+models/OrganizationInvitationPublic.ts
+models/OrganizationInvitationsPublic.ts
 models/OrganizationMcpServerLimit.ts
 models/OrganizationMcpServerWorkspace.ts
 models/OrganizationMcpServerWorkspaces.ts
@@ -1974,8 +1977,6 @@ models/OwnSpendCeilingsPublic.ts
 models/PasskeySessionResponse.ts
 models/PasswordLinkPublic.ts
 models/PasswordResponse.ts
-models/PendingOrganizationInvitationPublic.ts
-models/PendingOrganizationInvitationsPublic.ts
 models/PinnedTrafficPublic.ts
 models/PlatformBreakGlassCreate.ts
 models/PlatformConnectStartPublic.ts
@@ -2041,6 +2042,7 @@ models/ReceiptModel.ts
 models/ReceiptSession.ts
 models/RecommendationRefusal.ts
 models/ReencryptSearchToolsResponse.ts
+models/RefusedAddressPublic.ts
 models/RegisterPasskeyRequest.ts
 models/RequestPasswordResetRequest.ts
 models/RequestPasswordResetResponse.ts
@@ -2051,6 +2053,7 @@ models/RerankRequest.ts
 models/RerankResponse.ts
 models/RerankResult.ts
 models/RerankUsage.ts
+models/ResendRefusal.ts
 models/ResendVerificationRequest.ts
 models/ResendVerificationResponse.ts
 models/ResetPasswordRequest.ts
@@ -2192,7 +2195,6 @@ models/UsageTotals.ts
 models/UserId.ts
 models/UserInput.ts
 models/UserResponse.ts
-models/ValidateInvitationRequest.ts
 models/ValidationError.ts
 models/Value.ts
 models/Value1.ts

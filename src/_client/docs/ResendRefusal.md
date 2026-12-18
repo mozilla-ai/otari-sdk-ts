@@ -1,24 +1,21 @@
 
-# PendingOrganizationInvitationsPublic
+# ResendRefusal
 
+Why a resend of an invitation is unavailable to the admin who asked for it.  NOTE: Every member is the organization\'s own data, so a list of invitations may carry one.
 
 ## Properties
 
 Name | Type
 ------------ | -------------
-`count` | number
-`data` | [Array&lt;PendingOrganizationInvitationPublic&gt;](PendingOrganizationInvitationPublic.md)
 
 ## Example
 
 ```typescript
-import type { PendingOrganizationInvitationsPublic } from ''
+import type { ResendRefusal } from ''
 
 // TODO: Update the object below with actual values
 const example = {
-  "count": null,
-  "data": null,
-} satisfies PendingOrganizationInvitationsPublic
+} satisfies ResendRefusal
 
 console.log(example)
 
@@ -27,7 +24,7 @@ const exampleJSON: string = JSON.stringify(example)
 console.log(exampleJSON)
 
 // Parse the JSON string back to an object
-const exampleParsed = JSON.parse(exampleJSON) as PendingOrganizationInvitationsPublic
+const exampleParsed = JSON.parse(exampleJSON) as ResendRefusal
 console.log(exampleParsed)
 ```
 

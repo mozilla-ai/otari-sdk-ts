@@ -1,27 +1,25 @@
 
-# BulkInvitationFailurePublic
+# InvitationResendPublic
 
-An address the bulk invite could not invite, and why.
+Whether the caller may resend an invitation, and what stops them where they may not.
 
 ## Properties
 
 Name | Type
 ------------ | -------------
-`code` | string
-`detail` | string
-`email` | string
+`availableAt` | Date
+`refusal` | [ResendRefusal](ResendRefusal.md)
 
 ## Example
 
 ```typescript
-import type { BulkInvitationFailurePublic } from ''
+import type { InvitationResendPublic } from ''
 
 // TODO: Update the object below with actual values
 const example = {
-  "code": null,
-  "detail": null,
-  "email": null,
-} satisfies BulkInvitationFailurePublic
+  "availableAt": null,
+  "refusal": null,
+} satisfies InvitationResendPublic
 
 console.log(example)
 
@@ -30,7 +28,7 @@ const exampleJSON: string = JSON.stringify(example)
 console.log(exampleJSON)
 
 // Parse the JSON string back to an object
-const exampleParsed = JSON.parse(exampleJSON) as BulkInvitationFailurePublic
+const exampleParsed = JSON.parse(exampleJSON) as InvitationResendPublic
 console.log(exampleParsed)
 ```
 
