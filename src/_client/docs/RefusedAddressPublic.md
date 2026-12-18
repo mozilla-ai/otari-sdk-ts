@@ -1,25 +1,27 @@
 
-# AcceptedMembershipPublic
+# RefusedAddressPublic
 
-The membership an accepted invitation produced.
+One address a bulk invite did not invite, and why.
 
 ## Properties
 
 Name | Type
 ------------ | -------------
-`organizationName` | string
-`role` | string
+`code` | string
+`detail` | string
+`email` | string
 
 ## Example
 
 ```typescript
-import type { AcceptedMembershipPublic } from ''
+import type { RefusedAddressPublic } from ''
 
 // TODO: Update the object below with actual values
 const example = {
-  "organizationName": null,
-  "role": null,
-} satisfies AcceptedMembershipPublic
+  "code": null,
+  "detail": null,
+  "email": null,
+} satisfies RefusedAddressPublic
 
 console.log(example)
 
@@ -28,7 +30,7 @@ const exampleJSON: string = JSON.stringify(example)
 console.log(exampleJSON)
 
 // Parse the JSON string back to an object
-const exampleParsed = JSON.parse(exampleJSON) as AcceptedMembershipPublic
+const exampleParsed = JSON.parse(exampleJSON) as RefusedAddressPublic
 console.log(exampleParsed)
 ```
 

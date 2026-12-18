@@ -1,30 +1,27 @@
 
-# AcceptInvitationRequest
+# IssuedInvitationPublic
 
+An invitation as it was just issued or sent again.
 
 ## Properties
 
 Name | Type
 ------------ | -------------
-`fullName` | string
-`ipConsent` | boolean
-`password` | string
-`termsAccepted` | boolean
-`token` | string
+`acceptLink` | string
+`email` | string
+`invitation` | [OrganizationInvitationPublic](OrganizationInvitationPublic.md)
 
 ## Example
 
 ```typescript
-import type { AcceptInvitationRequest } from ''
+import type { IssuedInvitationPublic } from ''
 
 // TODO: Update the object below with actual values
 const example = {
-  "fullName": null,
-  "ipConsent": null,
-  "password": null,
-  "termsAccepted": null,
-  "token": null,
-} satisfies AcceptInvitationRequest
+  "acceptLink": null,
+  "email": null,
+  "invitation": null,
+} satisfies IssuedInvitationPublic
 
 console.log(example)
 
@@ -33,7 +30,7 @@ const exampleJSON: string = JSON.stringify(example)
 console.log(exampleJSON)
 
 // Parse the JSON string back to an object
-const exampleParsed = JSON.parse(exampleJSON) as AcceptInvitationRequest
+const exampleParsed = JSON.parse(exampleJSON) as IssuedInvitationPublic
 console.log(exampleParsed)
 ```
 

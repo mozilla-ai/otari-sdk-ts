@@ -1,41 +1,37 @@
 
-# InviteOrganizationMemberResultPublic
+# OrganizationInvitationPublic
 
-What issuing an invitation produces, and whether the email actually went out.
+One unanswered invitation, as the organization that sent it sees it.
 
 ## Properties
 
 Name | Type
 ------------ | -------------
-`acceptLink` | string
 `createdAt` | Date
 `email` | string
 `expiresAt` | Date
-`invitationId` | string
-`mailLimited` | boolean
-`mailSent` | boolean
-`organizationMemberId` | string
+`id` | string
+`resend` | [InvitationResendPublic](InvitationResendPublic.md)
 `role` | string
-`status` | string
+`state` | [InvitationState](InvitationState.md)
+`workspaces` | [Array&lt;InvitationWorkspacePublic&gt;](InvitationWorkspacePublic.md)
 
 ## Example
 
 ```typescript
-import type { InviteOrganizationMemberResultPublic } from ''
+import type { OrganizationInvitationPublic } from ''
 
 // TODO: Update the object below with actual values
 const example = {
-  "acceptLink": null,
   "createdAt": null,
   "email": null,
   "expiresAt": null,
-  "invitationId": null,
-  "mailLimited": null,
-  "mailSent": null,
-  "organizationMemberId": null,
+  "id": null,
+  "resend": null,
   "role": null,
-  "status": null,
-} satisfies InviteOrganizationMemberResultPublic
+  "state": null,
+  "workspaces": null,
+} satisfies OrganizationInvitationPublic
 
 console.log(example)
 
@@ -44,7 +40,7 @@ const exampleJSON: string = JSON.stringify(example)
 console.log(exampleJSON)
 
 // Parse the JSON string back to an object
-const exampleParsed = JSON.parse(exampleJSON) as InviteOrganizationMemberResultPublic
+const exampleParsed = JSON.parse(exampleJSON) as OrganizationInvitationPublic
 console.log(exampleParsed)
 ```
 

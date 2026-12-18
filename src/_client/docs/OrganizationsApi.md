@@ -4,23 +4,21 @@ All URIs are relative to *http://localhost*
 
 | Method | HTTP request | Description |
 |------------- | ------------- | -------------|
-| [**organizationsAcceptCallerPendingMembership**](OrganizationsApi.md#organizationsacceptcallerpendingmembership) | **POST** /api/v1/organizations/me/pending-memberships/{organization_member_id}/accept | Accept Caller Pending Membership |
 | [**organizationsBulkInviteActiveOrganizationMembers**](OrganizationsApi.md#organizationsbulkinviteactiveorganizationmembers) | **POST** /api/v1/organizations/me/member-invitations/bulk | Bulk Invite Active Organization Members |
+| [**organizationsCancelActiveOrganizationMemberInvitation**](OrganizationsApi.md#organizationscancelactiveorganizationmemberinvitation) | **DELETE** /api/v1/organizations/me/member-invitations/{invitation_id} | Cancel Active Organization Member Invitation |
 | [**organizationsCreateActiveOrganizationDomain**](OrganizationsApi.md#organizationscreateactiveorganizationdomain) | **POST** /api/v1/organizations/me/domains | Create Active Organization Domain |
 | [**organizationsCreateOrganization**](OrganizationsApi.md#organizationscreateorganization) | **POST** /api/v1/organizations | Create Organization |
-| [**organizationsDeclineCallerPendingMembership**](OrganizationsApi.md#organizationsdeclinecallerpendingmembership) | **POST** /api/v1/organizations/me/pending-memberships/{organization_member_id}/decline | Decline Caller Pending Membership |
 | [**organizationsDeleteActiveOrganization**](OrganizationsApi.md#organizationsdeleteactiveorganization) | **DELETE** /api/v1/organizations/me | Delete Active Organization |
 | [**organizationsDeleteActiveOrganizationDomain**](OrganizationsApi.md#organizationsdeleteactiveorganizationdomain) | **DELETE** /api/v1/organizations/me/domains/{organization_domain_id} | Delete Active Organization Domain |
 | [**organizationsGetActiveOrganizationContext**](OrganizationsApi.md#organizationsgetactiveorganizationcontext) | **GET** /api/v1/organizations/me | Get Active Organization Context |
 | [**organizationsInviteActiveOrganizationMember**](OrganizationsApi.md#organizationsinviteactiveorganizationmember) | **POST** /api/v1/organizations/me/member-invitations | Invite Active Organization Member |
 | [**organizationsListActiveOrganizationDomains**](OrganizationsApi.md#organizationslistactiveorganizationdomains) | **GET** /api/v1/organizations/me/domains | List Active Organization Domains |
+| [**organizationsListActiveOrganizationMemberInvitations**](OrganizationsApi.md#organizationslistactiveorganizationmemberinvitations) | **GET** /api/v1/organizations/me/member-invitations | List Active Organization Member Invitations |
 | [**organizationsListActiveOrganizationMembers**](OrganizationsApi.md#organizationslistactiveorganizationmembers) | **GET** /api/v1/organizations/me/members | List Active Organization Members |
 | [**organizationsListCallerOrganizationMemberships**](OrganizationsApi.md#organizationslistcallerorganizationmemberships) | **GET** /api/v1/organizations/me/memberships | List Caller Organization Memberships |
-| [**organizationsListCallerPendingMemberships**](OrganizationsApi.md#organizationslistcallerpendingmemberships) | **GET** /api/v1/organizations/me/pending-memberships | List Caller Pending Memberships |
-| [**organizationsReissueActiveOrganizationMemberInvitation**](OrganizationsApi.md#organizationsreissueactiveorganizationmemberinvitation) | **POST** /api/v1/organizations/me/member-invitations/{invitation_id}/reissue | Reissue Active Organization Member Invitation |
 | [**organizationsRemoveActiveOrganizationMember**](OrganizationsApi.md#organizationsremoveactiveorganizationmember) | **DELETE** /api/v1/organizations/me/members/{organization_member_id} | Remove Active Organization Member |
+| [**organizationsResendActiveOrganizationMemberInvitation**](OrganizationsApi.md#organizationsresendactiveorganizationmemberinvitation) | **POST** /api/v1/organizations/me/member-invitations/{invitation_id}/resend | Resend Active Organization Member Invitation |
 | [**organizationsRestoreActiveOrganizationMember**](OrganizationsApi.md#organizationsrestoreactiveorganizationmember) | **POST** /api/v1/organizations/me/members/{organization_member_id}/restore | Restore Active Organization Member |
-| [**organizationsRevokeActiveOrganizationMemberInvitation**](OrganizationsApi.md#organizationsrevokeactiveorganizationmemberinvitation) | **DELETE** /api/v1/organizations/me/member-invitations/{invitation_id} | Revoke Active Organization Member Invitation |
 | [**organizationsSetPrivateInference**](OrganizationsApi.md#organizationssetprivateinference) | **PUT** /api/v1/organizations/me/private-inference | Set Private Inference |
 | [**organizationsSwitchActiveOrganization**](OrganizationsApi.md#organizationsswitchactiveorganization) | **POST** /api/v1/organizations/me/switch | Switch Active Organization |
 | [**organizationsUpdateActiveOrganization**](OrganizationsApi.md#organizationsupdateactiveorganization) | **PATCH** /api/v1/organizations/me | Update Active Organization |
@@ -30,87 +28,13 @@ All URIs are relative to *http://localhost*
 
 
 
-## organizationsAcceptCallerPendingMembership
-
-> AcceptedMembershipPublic organizationsAcceptCallerPendingMembership(organizationMemberId)
-
-Accept Caller Pending Membership
-
-Accept an invitation addressed to the caller, resolving it to an active membership.  Does the same work as &#x60;&#x60;POST /api/v1/invitations/accept&#x60;&#x60;, including the workspace assignments parked at invite time. Addressed by membership id rather than by token: the caller is already the addressee, so a token would add nothing their session does not carry. It answers the membership alone, because the next step that route carries is for a visitor whose only credential is a link.  Idempotent for any membership the caller already holds &#x60;&#x60;active&#x60;&#x60;, which is what two clicks before the list refreshes produces: it answers that membership\&#39;s organization and role rather than a 404 for an action that worked. Deliberately not narrowed to memberships that got there by accepting, which would cost a lookup to tell the two apart and answer a caller nothing they cannot already read from &#x60;&#x60;GET /me/memberships&#x60;&#x60;.  Answers 404 for a membership that is not the caller\&#39;s own, whether or not it exists, and for one of theirs that is neither &#x60;&#x60;active&#x60;&#x60; nor holding an invitation. An invitation that has lapsed answers 400.
-
-### Example
-
-```ts
-import {
-  Configuration,
-  OrganizationsApi,
-} from '';
-import type { OrganizationsAcceptCallerPendingMembershipRequest } from '';
-
-async function example() {
-  console.log("🚀 Testing  SDK...");
-  const config = new Configuration({ 
-    // To configure API key authorization: XApiKeyAuth
-    apiKey: "YOUR API KEY",
-    // To configure API key authorization: ApiKeyAuth
-    apiKey: "YOUR API KEY",
-  });
-  const api = new OrganizationsApi(config);
-
-  const body = {
-    // string
-    organizationMemberId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-  } satisfies OrganizationsAcceptCallerPendingMembershipRequest;
-
-  try {
-    const data = await api.organizationsAcceptCallerPendingMembership(body);
-    console.log(data);
-  } catch (error) {
-    console.error(error);
-  }
-}
-
-// Run the test
-example().catch(console.error);
-```
-
-### Parameters
-
-
-| Name | Type | Description  | Notes |
-|------------- | ------------- | ------------- | -------------|
-| **organizationMemberId** | `string` |  | [Defaults to `undefined`] |
-
-### Return type
-
-[**AcceptedMembershipPublic**](AcceptedMembershipPublic.md)
-
-### Authorization
-
-[XApiKeyAuth](../README.md#XApiKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth)
-
-### HTTP request headers
-
-- **Content-Type**: Not defined
-- **Accept**: `application/json`
-
-
-### HTTP response details
-| Status code | Description | Response headers |
-|-------------|-------------|------------------|
-| **200** | Successful Response |  -  |
-| **422** | Validation Error |  -  |
-
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
-
-
 ## organizationsBulkInviteActiveOrganizationMembers
 
-> BulkInviteOrganizationMembersResultPublic organizationsBulkInviteActiveOrganizationMembers(bulkInviteOrganizationMembersRequest)
+> BulkInvitationsPublic organizationsBulkInviteActiveOrganizationMembers(bulkInviteOrganizationMembersRequest)
 
 Bulk Invite Active Organization Members
 
-Invite several addresses to the caller\&#39;s active organization at once.  Organization owners and admins only. Every address gets the same role and workspace assignments. Each one is checked as &#x60;&#x60;POST /me/member-invitations&#x60;&#x60; would check it, and an address that is refused lands in &#x60;&#x60;failed&#x60;&#x60; with the reason rather than failing the request, so the answer is 200 even when some or all were refused. Each invited entry carries its own &#x60;&#x60;mail_sent&#x60;&#x60;, and its accept link when that is false, on the terms &#x60;&#x60;POST /me/member-invitations&#x60;&#x60; returns one.
+Invite several addresses to the caller\&#39;s active organization at once.  Organization owners and admins only. Every address is offered the same role and the same workspaces. An address that is refused lands in &#x60;&#x60;refused&#x60;&#x60; with its reason rather than failing the request, so the answer is 200 even where every one of them was refused.
 
 ### Example
 
@@ -157,7 +81,7 @@ example().catch(console.error);
 
 ### Return type
 
-[**BulkInviteOrganizationMembersResultPublic**](BulkInviteOrganizationMembersResultPublic.md)
+[**BulkInvitationsPublic**](BulkInvitationsPublic.md)
 
 ### Authorization
 
@@ -173,6 +97,80 @@ example().catch(console.error);
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 | **200** | Successful Response |  -  |
+| **422** | Validation Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## organizationsCancelActiveOrganizationMemberInvitation
+
+> organizationsCancelActiveOrganizationMemberInvitation(invitationId)
+
+Cancel Active Organization Member Invitation
+
+Cancel an unanswered invitation, within its deadline or past it. Organization owners and admins only.  The link stops working. Nothing is left behind, so the same address can be invited again.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  OrganizationsApi,
+} from '';
+import type { OrganizationsCancelActiveOrganizationMemberInvitationRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const config = new Configuration({ 
+    // To configure API key authorization: XApiKeyAuth
+    apiKey: "YOUR API KEY",
+    // To configure API key authorization: ApiKeyAuth
+    apiKey: "YOUR API KEY",
+  });
+  const api = new OrganizationsApi(config);
+
+  const body = {
+    // string
+    invitationId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+  } satisfies OrganizationsCancelActiveOrganizationMemberInvitationRequest;
+
+  try {
+    const data = await api.organizationsCancelActiveOrganizationMemberInvitation(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **invitationId** | `string` |  | [Defaults to `undefined`] |
+
+### Return type
+
+`void` (Empty response body)
+
+### Authorization
+
+[XApiKeyAuth](../README.md#XApiKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **204** | Successful Response |  -  |
 | **422** | Validation Error |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
@@ -322,80 +320,6 @@ example().catch(console.error);
 |-------------|-------------|------------------|
 | **201** | Successful Response |  -  |
 | **403** | Signup is closed and the caller is not an active member of any organization. |  -  |
-| **422** | Validation Error |  -  |
-
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
-
-
-## organizationsDeclineCallerPendingMembership
-
-> Message organizationsDeclineCallerPendingMembership(organizationMemberId)
-
-Decline Caller Pending Membership
-
-Decline an invitation addressed to the caller.  Lands the pair where a revoke does: the invitation cancelled and the membership suspended rather than deleted, which is what stops the emailed link from later reviving a declined invitation. A future invite to the same address revives the membership.
-
-### Example
-
-```ts
-import {
-  Configuration,
-  OrganizationsApi,
-} from '';
-import type { OrganizationsDeclineCallerPendingMembershipRequest } from '';
-
-async function example() {
-  console.log("🚀 Testing  SDK...");
-  const config = new Configuration({ 
-    // To configure API key authorization: XApiKeyAuth
-    apiKey: "YOUR API KEY",
-    // To configure API key authorization: ApiKeyAuth
-    apiKey: "YOUR API KEY",
-  });
-  const api = new OrganizationsApi(config);
-
-  const body = {
-    // string
-    organizationMemberId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-  } satisfies OrganizationsDeclineCallerPendingMembershipRequest;
-
-  try {
-    const data = await api.organizationsDeclineCallerPendingMembership(body);
-    console.log(data);
-  } catch (error) {
-    console.error(error);
-  }
-}
-
-// Run the test
-example().catch(console.error);
-```
-
-### Parameters
-
-
-| Name | Type | Description  | Notes |
-|------------- | ------------- | ------------- | -------------|
-| **organizationMemberId** | `string` |  | [Defaults to `undefined`] |
-
-### Return type
-
-[**Message**](Message.md)
-
-### Authorization
-
-[XApiKeyAuth](../README.md#XApiKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth)
-
-### HTTP request headers
-
-- **Content-Type**: Not defined
-- **Accept**: `application/json`
-
-
-### HTTP response details
-| Status code | Description | Response headers |
-|-------------|-------------|------------------|
-| **200** | Successful Response |  -  |
 | **422** | Validation Error |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
@@ -611,11 +535,11 @@ This endpoint does not need any parameter.
 
 ## organizationsInviteActiveOrganizationMember
 
-> InviteOrganizationMemberResultPublic organizationsInviteActiveOrganizationMember(inviteOrganizationMemberRequest)
+> IssuedInvitationPublic organizationsInviteActiveOrganizationMember(inviteOrganizationMemberRequest)
 
 Invite Active Organization Member
 
-Invite an address to the caller\&#39;s active organization by email.  Organization owners and admins only. The membership lands &#x60;&#x60;invited&#x60;&#x60; rather than &#x60;&#x60;active&#x60;&#x60;: it becomes active once the recipient accepts (&#x60;&#x60;POST /api/v1/invitations/accept&#x60;&#x60;). When the email did not go out (&#x60;&#x60;mail_sent&#x60;&#x60; is false: mail is not configured, the send failed, or the invitation mail limit was reached), the response carries the accept link so the caller can share it themselves, except under &#x60;&#x60;open_signup&#x60;&#x60; to a caller who is not a deployment operator, whose invitee accepts from their pending invitations once signed in. An address whose invitation is still pending is refused; reissue that invitation to send a new link.
+Invite an address to the caller\&#39;s active organization. Organization owners and admins only.  Nothing is recorded against the address until it answers: the invitation is the whole record, and the membership is written when the invitee joins (&#x60;&#x60;POST /api/v1/invitations/accept&#x60;&#x60;).  &#x60;&#x60;accept_link&#x60;&#x60; is carried only where this deployment cannot send the link to the invitee, for the caller to hand over themselves. The response says nothing about whether a message arrived, because no sender can.  An address this organization has already invited is refused. Send that invitation again instead.
 
 ### Example
 
@@ -662,7 +586,7 @@ example().catch(console.error);
 
 ### Return type
 
-[**InviteOrganizationMemberResultPublic**](InviteOrganizationMemberResultPublic.md)
+[**IssuedInvitationPublic**](IssuedInvitationPublic.md)
 
 ### Authorization
 
@@ -744,6 +668,83 @@ This endpoint does not need any parameter.
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 | **200** | Successful Response |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## organizationsListActiveOrganizationMemberInvitations
+
+> OrganizationInvitationsPublic organizationsListActiveOrganizationMemberInvitations(skip, limit)
+
+List Active Organization Member Invitations
+
+List the unanswered invitations of the caller\&#39;s active organization, oldest first.  Organization owners and admins only. An invitation stays listed once its deadline has passed, so an admin can see what lapsed and give it a fresh link.  &#x60;&#x60;resend&#x60;&#x60; answers this caller rather than the organization: the owner-only rule reads the caller\&#39;s role, so one answer does not serve two callers.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  OrganizationsApi,
+} from '';
+import type { OrganizationsListActiveOrganizationMemberInvitationsRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const config = new Configuration({ 
+    // To configure API key authorization: XApiKeyAuth
+    apiKey: "YOUR API KEY",
+    // To configure API key authorization: ApiKeyAuth
+    apiKey: "YOUR API KEY",
+  });
+  const api = new OrganizationsApi(config);
+
+  const body = {
+    // number | Number of records to skip (optional)
+    skip: 56,
+    // number | Maximum number of records to return (optional)
+    limit: 56,
+  } satisfies OrganizationsListActiveOrganizationMemberInvitationsRequest;
+
+  try {
+    const data = await api.organizationsListActiveOrganizationMemberInvitations(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **skip** | `number` | Number of records to skip | [Optional] [Defaults to `0`] |
+| **limit** | `number` | Maximum number of records to return | [Optional] [Defaults to `100`] |
+
+### Return type
+
+[**OrganizationInvitationsPublic**](OrganizationInvitationsPublic.md)
+
+### Authorization
+
+[XApiKeyAuth](../README.md#XApiKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | Successful Response |  -  |
+| **422** | Validation Error |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
 
@@ -908,157 +909,6 @@ example().catch(console.error);
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
 
 
-## organizationsListCallerPendingMemberships
-
-> PendingOrganizationInvitationsPublic organizationsListCallerPendingMemberships(skip, limit)
-
-List Caller Pending Memberships
-
-List the organization invitations still awaiting the caller.  The invitee\&#39;s side of the invitation flow, where &#x60;&#x60;/me/member-invitations&#x60;&#x60; is the admin\&#39;s. Not to be confused with &#x60;&#x60;GET /me/memberships&#x60;&#x60;, which lists the organizations the caller is already an active member of and deliberately omits an &#x60;&#x60;invited&#x60;&#x60; one.  Takes no token, unlike &#x60;&#x60;/api/v1/invitations/_*&#x60;&#x60;: those are public because the recipient of an emailed link holds nothing else to prove anything with, while this caller is authenticated as the addressee and the membership\&#39;s own &#x60;&#x60;user_id&#x60;&#x60; is what scopes the answer. An invitation whose deadline has passed is omitted rather than listed as unactionable.
-
-### Example
-
-```ts
-import {
-  Configuration,
-  OrganizationsApi,
-} from '';
-import type { OrganizationsListCallerPendingMembershipsRequest } from '';
-
-async function example() {
-  console.log("🚀 Testing  SDK...");
-  const config = new Configuration({ 
-    // To configure API key authorization: XApiKeyAuth
-    apiKey: "YOUR API KEY",
-    // To configure API key authorization: ApiKeyAuth
-    apiKey: "YOUR API KEY",
-  });
-  const api = new OrganizationsApi(config);
-
-  const body = {
-    // number | Number of records to skip (optional)
-    skip: 56,
-    // number | Maximum number of records to return (optional)
-    limit: 56,
-  } satisfies OrganizationsListCallerPendingMembershipsRequest;
-
-  try {
-    const data = await api.organizationsListCallerPendingMemberships(body);
-    console.log(data);
-  } catch (error) {
-    console.error(error);
-  }
-}
-
-// Run the test
-example().catch(console.error);
-```
-
-### Parameters
-
-
-| Name | Type | Description  | Notes |
-|------------- | ------------- | ------------- | -------------|
-| **skip** | `number` | Number of records to skip | [Optional] [Defaults to `0`] |
-| **limit** | `number` | Maximum number of records to return | [Optional] [Defaults to `100`] |
-
-### Return type
-
-[**PendingOrganizationInvitationsPublic**](PendingOrganizationInvitationsPublic.md)
-
-### Authorization
-
-[XApiKeyAuth](../README.md#XApiKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth)
-
-### HTTP request headers
-
-- **Content-Type**: Not defined
-- **Accept**: `application/json`
-
-
-### HTTP response details
-| Status code | Description | Response headers |
-|-------------|-------------|------------------|
-| **200** | Successful Response |  -  |
-| **422** | Validation Error |  -  |
-
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
-
-
-## organizationsReissueActiveOrganizationMemberInvitation
-
-> InviteOrganizationMemberResultPublic organizationsReissueActiveOrganizationMemberInvitation(invitationId)
-
-Reissue Active Organization Member Invitation
-
-Give a pending or expired invitation a new accept link. Organization owners and admins only.  The old link stops working. The new one is emailed as an invitation is, and returned in &#x60;&#x60;accept_link&#x60;&#x60; when it was not, on the terms &#x60;&#x60;POST /me/member-invitations&#x60;&#x60; returns one. Where the link was neither emailed nor returned, the invitee accepts from their pending invitations once signed in.
-
-### Example
-
-```ts
-import {
-  Configuration,
-  OrganizationsApi,
-} from '';
-import type { OrganizationsReissueActiveOrganizationMemberInvitationRequest } from '';
-
-async function example() {
-  console.log("🚀 Testing  SDK...");
-  const config = new Configuration({ 
-    // To configure API key authorization: XApiKeyAuth
-    apiKey: "YOUR API KEY",
-    // To configure API key authorization: ApiKeyAuth
-    apiKey: "YOUR API KEY",
-  });
-  const api = new OrganizationsApi(config);
-
-  const body = {
-    // string
-    invitationId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-  } satisfies OrganizationsReissueActiveOrganizationMemberInvitationRequest;
-
-  try {
-    const data = await api.organizationsReissueActiveOrganizationMemberInvitation(body);
-    console.log(data);
-  } catch (error) {
-    console.error(error);
-  }
-}
-
-// Run the test
-example().catch(console.error);
-```
-
-### Parameters
-
-
-| Name | Type | Description  | Notes |
-|------------- | ------------- | ------------- | -------------|
-| **invitationId** | `string` |  | [Defaults to `undefined`] |
-
-### Return type
-
-[**InviteOrganizationMemberResultPublic**](InviteOrganizationMemberResultPublic.md)
-
-### Authorization
-
-[XApiKeyAuth](../README.md#XApiKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth)
-
-### HTTP request headers
-
-- **Content-Type**: Not defined
-- **Accept**: `application/json`
-
-
-### HTTP response details
-| Status code | Description | Response headers |
-|-------------|-------------|------------------|
-| **200** | Successful Response |  -  |
-| **422** | Validation Error |  -  |
-
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
-
-
 ## organizationsRemoveActiveOrganizationMember
 
 > Message organizationsRemoveActiveOrganizationMember(organizationMemberId)
@@ -1133,6 +983,80 @@ example().catch(console.error);
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
 
 
+## organizationsResendActiveOrganizationMemberInvitation
+
+> IssuedInvitationPublic organizationsResendActiveOrganizationMemberInvitation(invitationId)
+
+Resend Active Organization Member Invitation
+
+Send an invitation again, with a fresh link and a fresh deadline. Organization owners and admins only.  The old link stops working. How many times an invitation may be sent again, and how long the caller waits between sends, are the organization\&#39;s own limits, and the list says which of them stops a resend before the caller asks for one.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  OrganizationsApi,
+} from '';
+import type { OrganizationsResendActiveOrganizationMemberInvitationRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const config = new Configuration({ 
+    // To configure API key authorization: XApiKeyAuth
+    apiKey: "YOUR API KEY",
+    // To configure API key authorization: ApiKeyAuth
+    apiKey: "YOUR API KEY",
+  });
+  const api = new OrganizationsApi(config);
+
+  const body = {
+    // string
+    invitationId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+  } satisfies OrganizationsResendActiveOrganizationMemberInvitationRequest;
+
+  try {
+    const data = await api.organizationsResendActiveOrganizationMemberInvitation(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **invitationId** | `string` |  | [Defaults to `undefined`] |
+
+### Return type
+
+[**IssuedInvitationPublic**](IssuedInvitationPublic.md)
+
+### Authorization
+
+[XApiKeyAuth](../README.md#XApiKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | Successful Response |  -  |
+| **422** | Validation Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
 ## organizationsRestoreActiveOrganizationMember
 
 > ActiveOrganizationMemberPublic organizationsRestoreActiveOrganizationMember(organizationMemberId)
@@ -1187,80 +1111,6 @@ example().catch(console.error);
 ### Return type
 
 [**ActiveOrganizationMemberPublic**](ActiveOrganizationMemberPublic.md)
-
-### Authorization
-
-[XApiKeyAuth](../README.md#XApiKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth)
-
-### HTTP request headers
-
-- **Content-Type**: Not defined
-- **Accept**: `application/json`
-
-
-### HTTP response details
-| Status code | Description | Response headers |
-|-------------|-------------|------------------|
-| **200** | Successful Response |  -  |
-| **422** | Validation Error |  -  |
-
-[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
-
-
-## organizationsRevokeActiveOrganizationMemberInvitation
-
-> Message organizationsRevokeActiveOrganizationMemberInvitation(invitationId)
-
-Revoke Active Organization Member Invitation
-
-Revoke an unaccepted invitation, pending or expired. Organization owners and admins only.  Suspends the paired membership rather than deleting it, the same as removing an active member: re-inviting the same address later revives it.
-
-### Example
-
-```ts
-import {
-  Configuration,
-  OrganizationsApi,
-} from '';
-import type { OrganizationsRevokeActiveOrganizationMemberInvitationRequest } from '';
-
-async function example() {
-  console.log("🚀 Testing  SDK...");
-  const config = new Configuration({ 
-    // To configure API key authorization: XApiKeyAuth
-    apiKey: "YOUR API KEY",
-    // To configure API key authorization: ApiKeyAuth
-    apiKey: "YOUR API KEY",
-  });
-  const api = new OrganizationsApi(config);
-
-  const body = {
-    // string
-    invitationId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
-  } satisfies OrganizationsRevokeActiveOrganizationMemberInvitationRequest;
-
-  try {
-    const data = await api.organizationsRevokeActiveOrganizationMemberInvitation(body);
-    console.log(data);
-  } catch (error) {
-    console.error(error);
-  }
-}
-
-// Run the test
-example().catch(console.error);
-```
-
-### Parameters
-
-
-| Name | Type | Description  | Notes |
-|------------- | ------------- | ------------- | -------------|
-| **invitationId** | `string` |  | [Defaults to `undefined`] |
-
-### Return type
-
-[**Message**](Message.md)
 
 ### Authorization
 

@@ -1,29 +1,25 @@
 
-# AcceptInvitationResultPublic
+# InvitationWorkspacePublic
 
-What accepting through the link produced, and what it leaves the invitee to do.  No session and no token: ``next_step`` is the whole of what comes next.
+One workspace an invitation offers membership in, and the role it grants there.
 
 ## Properties
 
 Name | Type
 ------------ | -------------
-`nextStep` | [InvitationNextStep](InvitationNextStep.md)
-`organizationName` | string
 `role` | string
-`waysIn` | Array&lt;string&gt;
+`workspaceId` | string
 
 ## Example
 
 ```typescript
-import type { AcceptInvitationResultPublic } from ''
+import type { InvitationWorkspacePublic } from ''
 
 // TODO: Update the object below with actual values
 const example = {
-  "nextStep": null,
-  "organizationName": null,
   "role": null,
-  "waysIn": null,
-} satisfies AcceptInvitationResultPublic
+  "workspaceId": null,
+} satisfies InvitationWorkspacePublic
 
 console.log(example)
 
@@ -32,7 +28,7 @@ const exampleJSON: string = JSON.stringify(example)
 console.log(exampleJSON)
 
 // Parse the JSON string back to an object
-const exampleParsed = JSON.parse(exampleJSON) as AcceptInvitationResultPublic
+const exampleParsed = JSON.parse(exampleJSON) as InvitationWorkspacePublic
 console.log(exampleParsed)
 ```
 
