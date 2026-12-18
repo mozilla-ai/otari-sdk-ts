@@ -12,7 +12,7 @@ Name | Type
 `options` | Array&lt;string&gt;
 `service` | string
 `type` | string
-`value` | [Value1](Value1.md)
+`value` | [Value2](Value2.md)
 
 ## Example
 

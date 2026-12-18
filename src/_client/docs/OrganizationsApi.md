@@ -674,11 +674,11 @@ This endpoint does not need any parameter.
 
 ## organizationsListActiveOrganizationMemberInvitations
 
-> OrganizationInvitationsPublic organizationsListActiveOrganizationMemberInvitations(skip, limit)
+> OrganizationInvitationsPublic organizationsListActiveOrganizationMemberInvitations(skip, limit, workspaceId, email)
 
 List Active Organization Member Invitations
 
-List the unanswered invitations of the caller\&#39;s active organization, oldest first.  Organization owners and admins only. An invitation stays listed once its deadline has passed, so an admin can see what lapsed and give it a fresh link.  &#x60;&#x60;resend&#x60;&#x60; answers this caller rather than the organization: the owner-only rule reads the caller\&#39;s role, so one answer does not serve two callers.
+List the unanswered invitations of the caller\&#39;s active organization, oldest first.  Organization owners and admins read every invitation. An owner or admin of a workspace who does not manage the organization may read those to their workspace by passing &#x60;&#x60;workspace_id&#x60;&#x60;: each shows that workspace\&#39;s placement alone, and &#x60;&#x60;resend&#x60;&#x60; refuses them with &#x60;&#x60;organization_admins_only&#x60;&#x60;. An invitation stays listed once its deadline has passed, so an admin can see what lapsed and give it a fresh link.  &#x60;&#x60;resend&#x60;&#x60; answers this caller rather than the organization: the owner-only rule reads the caller\&#39;s role, so one answer does not serve two callers.
 
 ### Example
 
@@ -704,6 +704,10 @@ async function example() {
     skip: 56,
     // number | Maximum number of records to return (optional)
     limit: 56,
+    // string | Only the invitations whose invitee will be in this workspace once they join: those that offer it, and those that offer the organization\'s owner or admin role. (optional)
+    workspaceId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+    // Array<string> | Only the invitations to these addresses. Repeat the parameter for several. (optional)
+    email: ...,
   } satisfies OrganizationsListActiveOrganizationMemberInvitationsRequest;
 
   try {
@@ -725,6 +729,8 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **skip** | `number` | Number of records to skip | [Optional] [Defaults to `0`] |
 | **limit** | `number` | Maximum number of records to return | [Optional] [Defaults to `100`] |
+| **workspaceId** | `string` | Only the invitations whose invitee will be in this workspace once they join: those that offer it, and those that offer the organization\&#39;s owner or admin role. | [Optional] [Defaults to `undefined`] |
+| **email** | `Array<string>` | Only the invitations to these addresses. Repeat the parameter for several. | [Optional] |
 
 ### Return type
 

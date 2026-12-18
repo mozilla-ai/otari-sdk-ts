@@ -15,7 +15,7 @@ Name | Type
 `options` | Array&lt;string&gt;
 `settable` | boolean
 `type` | string
-`value` | [Value](Value.md)
+`value` | [Value1](Value1.md)
 
 ## Example
 

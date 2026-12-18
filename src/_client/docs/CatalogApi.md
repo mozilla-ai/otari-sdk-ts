@@ -98,7 +98,7 @@ example().catch(console.error);
 
 Get Catalog Provider
 
-One provider instance and a page of the models it offers this caller, at the caller\&#39;s rates.  An instance offering the caller nothing answers 404, the same as one that does not exist, so the route cannot be used to probe for a restricted provider.
+One provider instance and a page of the models it offers this caller, at the caller\&#39;s rates.  A hosted provider with no visible models returns an empty list.
 
 ### Example
 
@@ -315,7 +315,7 @@ example().catch(console.error);
 
 List Catalog Providers
 
-The provider instances offering a model this caller may use, with each one\&#39;s policy links.  Read from the same grouped catalog as &#x60;&#x60;GET /catalog/models&#x60;&#x60;, so a provider is listed exactly when that listing shows one of its models.
+List all hosted providers and any other providers with models visible to the caller.  Model counts include only models visible in &#x60;&#x60;GET /catalog/models&#x60;&#x60; and may be zero.
 
 ### Example
 
@@ -337,7 +337,7 @@ async function example() {
   const api = new CatalogApi(config);
 
   const body = {
-    // string | For a signed-in caller, only the providers a request billed to this workspace may call. (optional)
+    // string | For a signed-in caller, only count models a request billed to this workspace may call. (optional)
     workspaceId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
     // number | Number of providers to skip. (optional)
     skip: 56,
@@ -362,7 +362,7 @@ example().catch(console.error);
 
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
-| **workspaceId** | `string` | For a signed-in caller, only the providers a request billed to this workspace may call. | [Optional] [Defaults to `undefined`] |
+| **workspaceId** | `string` | For a signed-in caller, only count models a request billed to this workspace may call. | [Optional] [Defaults to `undefined`] |
 | **skip** | `number` | Number of providers to skip. | [Optional] [Defaults to `0`] |
 | **limit** | `number` | Maximum number of providers to return. | [Optional] [Defaults to `100`] |
 
