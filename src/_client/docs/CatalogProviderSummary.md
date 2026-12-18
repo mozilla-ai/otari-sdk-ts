@@ -1,7 +1,7 @@
 
 # CatalogProviderSummary
 
-One provider instance offering at least one model the caller may see.
+One provider instance and its count of models visible to the caller.
 
 ## Properties
 

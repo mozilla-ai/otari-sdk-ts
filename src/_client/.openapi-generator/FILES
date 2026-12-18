@@ -266,6 +266,8 @@ docs/CodeExecutionEnvironment.md
 docs/CodeExecutionEnvironmentList.md
 docs/CodeExecutionOutputFile.md
 docs/CodeExecutor.md
+docs/ComparisonFilter.md
+docs/CompoundFilter.md
 docs/ConfigField.md
 docs/ConfigSearchToolSchema.md
 docs/ConnectionProbe.md
@@ -376,6 +378,8 @@ docs/FetchRequest.md
 docs/FetchResponse.md
 docs/FileCounts.md
 docs/FilesApi.md
+docs/Filters.md
+docs/FiltersInner.md
 docs/ForgottenVectorStoreList.md
 docs/ForgottenVectorStorePublic.md
 docs/GateDefinitionRequest.md
@@ -457,6 +461,7 @@ docs/Instructions.md
 docs/Instructions1.md
 docs/InvitationFactsPublic.md
 docs/InvitationResendPublic.md
+docs/InvitationSenderPublic.md
 docs/InvitationState.md
 docs/InvitationTokenRequest.md
 docs/InvitationWorkspacePublic.md
@@ -940,10 +945,12 @@ docs/ProviderInfoSchema.md
 docs/ProviderKeysApi.md
 docs/ProvidersApi.md
 docs/ProvidersResponse.md
+docs/Query.md
 docs/QuestionsValue.md
 docs/RRRerankMeta.md
 docs/RRRerankResult.md
 docs/RRRerankUsage.md
+docs/RankingOptions.md
 docs/RateLimitRuleCreate.md
 docs/RateLimitRulePublic.md
 docs/RateLimitRuleUpdate.md
@@ -1131,6 +1138,8 @@ docs/UsersApi.md
 docs/ValidationError.md
 docs/Value.md
 docs/Value1.md
+docs/Value2.md
+docs/ValueAnyOfInner.md
 docs/VariantLicense.md
 docs/VectorDatabaseConnectionPublic.md
 docs/VectorDatabaseConnectionUpdate.md
@@ -1145,6 +1154,10 @@ docs/VectorStoreFileObject.md
 docs/VectorStoreFileUpdateRequest.md
 docs/VectorStoreList.md
 docs/VectorStoreObject.md
+docs/VectorStoreSearchContent.md
+docs/VectorStoreSearchRequest.md
+docs/VectorStoreSearchResult.md
+docs/VectorStoreSearchResultsPage.md
 docs/VectorStoreUpdateRequest.md
 docs/VectorStoresApi.md
 docs/VerifyEmailRequest.md
@@ -1390,6 +1403,8 @@ models/CodeExecutionEnvironment.ts
 models/CodeExecutionEnvironmentList.ts
 models/CodeExecutionOutputFile.ts
 models/CodeExecutor.ts
+models/ComparisonFilter.ts
+models/CompoundFilter.ts
 models/ConfigField.ts
 models/ConfigSearchToolSchema.ts
 models/ConnectionProbe.ts
@@ -1494,6 +1509,8 @@ models/FeedbackSubmission.ts
 models/FetchRequest.ts
 models/FetchResponse.ts
 models/FileCounts.ts
+models/Filters.ts
+models/FiltersInner.ts
 models/ForgottenVectorStoreList.ts
 models/ForgottenVectorStorePublic.ts
 models/GateDefinitionRequest.ts
@@ -1570,6 +1587,7 @@ models/Instructions.ts
 models/Instructions1.ts
 models/InvitationFactsPublic.ts
 models/InvitationResendPublic.ts
+models/InvitationSenderPublic.ts
 models/InvitationState.ts
 models/InvitationTokenRequest.ts
 models/InvitationWorkspacePublic.ts
@@ -2023,10 +2041,12 @@ models/ProviderHealthSummary.ts
 models/ProviderHistoryPoint.ts
 models/ProviderInfoSchema.ts
 models/ProvidersResponse.ts
+models/Query.ts
 models/QuestionsValue.ts
 models/RRRerankMeta.ts
 models/RRRerankResult.ts
 models/RRRerankUsage.ts
+models/RankingOptions.ts
 models/RateLimitRuleCreate.ts
 models/RateLimitRulePublic.ts
 models/RateLimitRuleUpdate.ts
@@ -2198,6 +2218,8 @@ models/UserResponse.ts
 models/ValidationError.ts
 models/Value.ts
 models/Value1.ts
+models/Value2.ts
+models/ValueAnyOfInner.ts
 models/VariantLicense.ts
 models/VectorDatabaseConnectionPublic.ts
 models/VectorDatabaseConnectionUpdate.ts
@@ -2212,6 +2234,10 @@ models/VectorStoreFileObject.ts
 models/VectorStoreFileUpdateRequest.ts
 models/VectorStoreList.ts
 models/VectorStoreObject.ts
+models/VectorStoreSearchContent.ts
+models/VectorStoreSearchRequest.ts
+models/VectorStoreSearchResult.ts
+models/VectorStoreSearchResultsPage.ts
 models/VectorStoreUpdateRequest.ts
 models/VerifyEmailRequest.ts
 models/VerifyEmailResponse.ts

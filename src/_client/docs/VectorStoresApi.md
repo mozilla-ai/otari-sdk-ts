@@ -21,6 +21,7 @@ All URIs are relative to *http://localhost*
 | [**vectorStoresListVectorStores**](VectorStoresApi.md#vectorstoreslistvectorstores) | **GET** /api/v1/vector_stores | List Vector Stores |
 | [**vectorStoresModifyVectorStore**](VectorStoresApi.md#vectorstoresmodifyvectorstore) | **POST** /api/v1/vector_stores/{vector_store_id} | Modify Vector Store |
 | [**vectorStoresPutVectorDatabaseConnection**](VectorStoresApi.md#vectorstoresputvectordatabaseconnection) | **PUT** /api/v1/workspaces/{workspace_id}/vector-database | Put Vector Database Connection |
+| [**vectorStoresSearchVectorStore**](VectorStoresApi.md#vectorstoressearchvectorstore) | **POST** /api/v1/vector_stores/{vector_store_id}/search | Search Vector Store |
 | [**vectorStoresTestVectorDatabaseConnection**](VectorStoresApi.md#vectorstorestestvectordatabaseconnection) | **POST** /api/v1/workspaces/{workspace_id}/vector-database/test | Test Vector Database Connection |
 | [**vectorStoresUpdateVectorDatabaseConnection**](VectorStoresApi.md#vectorstoresupdatevectordatabaseconnection) | **PATCH** /api/v1/workspaces/{workspace_id}/vector-database | Update Vector Database Connection |
 | [**vectorStoresUpdateVectorStoreFile**](VectorStoresApi.md#vectorstoresupdatevectorstorefile) | **POST** /api/v1/vector_stores/{vector_store_id}/files/{file_id} | Update Vector Store File |
@@ -1365,6 +1366,90 @@ example().catch(console.error);
 |-------------|-------------|------------------|
 | **200** | Successful Response |  -  |
 | **422** | Validation Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## vectorStoresSearchVectorStore
+
+> VectorStoreSearchResultsPage vectorStoresSearchVectorStore(vectorStoreId, vectorStoreSearchRequest)
+
+Search Vector Store
+
+Search a vector store for the chunks most relevant to &#x60;&#x60;query&#x60;&#x60;. One result per matching chunk, best first.  The key needs &#x60;&#x60;files:read&#x60;&#x60; and &#x60;&#x60;inference:run&#x60;&#x60; as well (403 otherwise): results carry the files\&#39; text, and the query is embedded with the model the store is pinned to and billed as the key\&#39;s own embeddings call, under the same budgets and model rules. A key that reaches the store reads the text of every file attached to it, whoever attached it, as long as the Files API still serves the file (a deleted or expired file is not searched). Hybrid search runs where the database supports it, vector search otherwise; &#x60;&#x60;search_mode&#x60;&#x60; says which ran. Filters support &#x60;&#x60;eq&#x60;&#x60; and &#x60;&#x60;in&#x60;&#x60;, joined by &#x60;&#x60;and&#x60;&#x60; and &#x60;&#x60;or&#x60;&#x60;, on the attributes each file has now; other operators answer 400. Only chunks of completed files are returned. &#x60;&#x60;rewrite_query: true&#x60;&#x60;, a query longer than 8000 characters and a list of more than one query answer 400. Every &#x60;&#x60;ranker&#x60;&#x60; means the database\&#39;s own order: Otari does not re-rank.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  VectorStoresApi,
+} from '';
+import type { VectorStoresSearchVectorStoreRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const config = new Configuration({ 
+    // To configure API key authorization: XApiKeyAuth
+    apiKey: "YOUR API KEY",
+    // To configure API key authorization: ApiKeyAuth
+    apiKey: "YOUR API KEY",
+  });
+  const api = new VectorStoresApi(config);
+
+  const body = {
+    // string
+    vectorStoreId: vectorStoreId_example,
+    // VectorStoreSearchRequest
+    vectorStoreSearchRequest: ...,
+  } satisfies VectorStoresSearchVectorStoreRequest;
+
+  try {
+    const data = await api.vectorStoresSearchVectorStore(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **vectorStoreId** | `string` |  | [Defaults to `undefined`] |
+| **vectorStoreSearchRequest** | [VectorStoreSearchRequest](VectorStoreSearchRequest.md) |  | |
+
+### Return type
+
+[**VectorStoreSearchResultsPage**](VectorStoreSearchResultsPage.md)
+
+### Authorization
+
+[XApiKeyAuth](../README.md#XApiKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth)
+
+### HTTP request headers
+
+- **Content-Type**: `application/json`
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | Successful Response |  -  |
+| **400** | An option or filter Otari does not serve, or a query it refuses. |  -  |
+| **403** | The key lacks files:read or inference:run, or the embeddings call was refused. |  -  |
+| **404** | The key reaches no such vector store. |  -  |
+| **409** | The store is being deleted, its embedding model no longer resolves, or its collection or the query\&#39;s vector cannot serve this search (dimension or keyword index). |  -  |
+| **422** | Validation Error |  -  |
+| **429** | The key is over its rate limit. Retry-After gives the wait in seconds. |  -  |
+| **502** | The vector database is no longer configured or has changed, refused the request, could not be reached or has lost the collection; or the embedding model returned no vector. |  -  |
+| **504** | The vector database part of the search ran past its deadline. |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
 

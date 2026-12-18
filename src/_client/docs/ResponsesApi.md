@@ -14,7 +14,7 @@ All URIs are relative to *http://localhost*
 
 Create Response
 
-OpenAI-compatible Responses endpoint.  Supports MCP tool-use loops, sandboxed code execution, and SearXNG web_search.
+OpenAI-compatible Responses endpoint.  Supports MCP tool-use loops, sandboxed code execution, web search, and file search over the vector stores the calling key reaches (&#x60;&#x60;file_search&#x60;&#x60; or &#x60;&#x60;otari_file_search&#x60;&#x60;).
 
 ### Example
 

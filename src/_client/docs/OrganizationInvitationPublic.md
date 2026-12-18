@@ -11,6 +11,7 @@ Name | Type
 `email` | string
 `expiresAt` | Date
 `id` | string
+`invitedBy` | [InvitationSenderPublic](InvitationSenderPublic.md)
 `resend` | [InvitationResendPublic](InvitationResendPublic.md)
 `role` | string
 `state` | [InvitationState](InvitationState.md)
@@ -27,6 +28,7 @@ const example = {
   "email": null,
   "expiresAt": null,
   "id": null,
+  "invitedBy": null,
   "resend": null,
   "role": null,
   "state": null,
