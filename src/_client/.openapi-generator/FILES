@@ -778,7 +778,6 @@ docs/McpToolWarning.md
 docs/McpToolsResponse.md
 docs/MemberAttributionPublic.md
 docs/MemberCeilingPublic.md
-docs/MemberPendingWorkspacePublic.md
 docs/MemberWorkspacePlacementPublic.md
 docs/Message.md
 docs/MessageResponse.md
@@ -1897,7 +1896,6 @@ models/McpToolWarning.ts
 models/McpToolsResponse.ts
 models/MemberAttributionPublic.ts
 models/MemberCeilingPublic.ts
-models/MemberPendingWorkspacePublic.ts
 models/MemberWorkspacePlacementPublic.ts
 models/Message.ts
 models/MessageResponse.ts

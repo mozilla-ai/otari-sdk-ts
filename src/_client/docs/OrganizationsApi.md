@@ -1069,7 +1069,7 @@ example().catch(console.error);
 
 Restore Active Organization Member
 
-Restore a member an owner or admin removed. Organization owners and admins only.  Refused with 409 for an invited membership, whose holder accepts the invitation themselves, and for a membership that anything other than a removal by an owner or admin ended. A membership that has not ended is returned unchanged.
+Restore a member an owner or admin removed. Organization owners and admins only.  Refused with 409 for a membership that anything other than a removal by an owner or admin ended. A membership that has not ended, and that the caller may manage, is returned unchanged.
 
 ### Example
 

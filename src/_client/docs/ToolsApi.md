@@ -14,7 +14,7 @@ All URIs are relative to *http://localhost*
 
 List Tools
 
-List the tools Otari runs itself, with the declaration forms it accepts.  Called with an API key, a tool its workspace does not allow is listed as unavailable, and so is a tool that runs on the deployment\&#39;s account while the key\&#39;s organization has no funds. Every other &#x60;tools[]&#x60; entry, including provider-native keywords not listed here, is forwarded to the upstream provider untouched, except file search (&#x60;otari_file_search&#x60;, and OpenAI\&#39;s &#x60;file_search&#x60; naming the caller\&#39;s vector stores), which the Responses API runs here without listing it. Web search and web fetch also say whether their direct endpoints would run a call from this caller.
+List the tools Otari runs itself, with the declaration forms it accepts.  Called with an API key, a tool its workspace does not allow is listed as unavailable, and so is a tool that runs on the deployment\&#39;s account while the key\&#39;s organization has no funds. File search runs on the Responses API only, for an API key, and claims OpenAI\&#39;s &#x60;file_search&#x60; only when it names vector stores the key reaches. Every other &#x60;tools[]&#x60; entry, including provider-native keywords not listed here, is forwarded to the upstream provider untouched. Web search and web fetch also say whether their direct endpoints would run a call from this caller.
 
 ### Example
 

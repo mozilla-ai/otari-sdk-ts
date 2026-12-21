@@ -670,7 +670,6 @@ export * from './McpToolWarning.js';
 export * from './McpToolsResponse.js';
 export * from './MemberAttributionPublic.js';
 export * from './MemberCeilingPublic.js';
-export * from './MemberPendingWorkspacePublic.js';
 export * from './MemberWorkspacePlacementPublic.js';
 export * from './Message.js';
 export * from './MessageResponse.js';
