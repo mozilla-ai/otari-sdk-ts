@@ -12,6 +12,7 @@ Name | Type
 `dataLocations` | Array&lt;string&gt;
 `discovered` | boolean
 `endpoints` | Array&lt;string&gt;
+`filteredBy` | string
 `maxOutputTokens` | number
 `metadataInputPricePerMillion` | number
 `metadataOutputPricePerMillion` | number
@@ -21,6 +22,7 @@ Name | Type
 `pricing` | [ModelPricingInfo](ModelPricingInfo.md)
 `privateInference` | [PrivateInference](PrivateInference.md)
 `provider` | string
+`providerFiltered` | boolean
 `providerType` | string
 `quantization` | string
 `selector` | string
@@ -40,6 +42,7 @@ const example = {
   "dataLocations": null,
   "discovered": null,
   "endpoints": null,
+  "filteredBy": null,
   "maxOutputTokens": null,
   "metadataInputPricePerMillion": null,
   "metadataOutputPricePerMillion": null,
@@ -49,6 +52,7 @@ const example = {
   "pricing": null,
   "privateInference": null,
   "provider": null,
+  "providerFiltered": null,
   "providerType": null,
   "quantization": null,
   "selector": null,

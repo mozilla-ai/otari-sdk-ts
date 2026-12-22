@@ -16,6 +16,7 @@ Name | Type
 `description` | string
 `discovered` | boolean
 `family` | string
+`hiddenByProviderFilters` | boolean
 `id` | string
 `inputModalities` | Array&lt;string&gt;
 `knowledgeCutoff` | string
@@ -56,6 +57,7 @@ const example = {
   "description": null,
   "discovered": null,
   "family": null,
+  "hiddenByProviderFilters": null,
   "id": null,
   "inputModalities": null,
   "knowledgeCutoff": null,

@@ -4,12 +4,88 @@ All URIs are relative to *http://localhost*
 
 | Method | HTTP request | Description |
 |------------- | ------------- | -------------|
+| [**workspaceHostedProvidersGetWorkspaceProviderFilters**](WorkspaceHostedProvidersApi.md#workspacehostedprovidersgetworkspaceproviderfilters) | **GET** /api/v1/workspaces/{workspace_id}/provider-filters | Get Workspace Provider Filters |
 | [**workspaceHostedProvidersGetWorkspaceProviderPolicy**](WorkspaceHostedProvidersApi.md#workspacehostedprovidersgetworkspaceproviderpolicy) | **GET** /api/v1/workspaces/{workspace_id}/provider-policy | Get Workspace Provider Policy |
 | [**workspaceHostedProvidersListWorkspaceHostedProviders**](WorkspaceHostedProvidersApi.md#workspacehostedproviderslistworkspacehostedproviders) | **GET** /api/v1/workspaces/{workspace_id}/hosted-providers | List Workspace Hosted Providers |
 | [**workspaceHostedProvidersResetWorkspaceHostedProvider**](WorkspaceHostedProvidersApi.md#workspacehostedprovidersresetworkspacehostedprovider) | **DELETE** /api/v1/workspaces/{workspace_id}/hosted-providers/{provider} | Reset Workspace Hosted Provider |
 | [**workspaceHostedProvidersSetWorkspaceHostedProvider**](WorkspaceHostedProvidersApi.md#workspacehostedproviderssetworkspacehostedprovider) | **PUT** /api/v1/workspaces/{workspace_id}/hosted-providers/{provider} | Set Workspace Hosted Provider |
+| [**workspaceHostedProvidersSetWorkspaceProviderFilters**](WorkspaceHostedProvidersApi.md#workspacehostedproviderssetworkspaceproviderfilters) | **PUT** /api/v1/workspaces/{workspace_id}/provider-filters | Set Workspace Provider Filters |
 | [**workspaceHostedProvidersSetWorkspaceProviderPolicy**](WorkspaceHostedProvidersApi.md#workspacehostedproviderssetworkspaceproviderpolicy) | **PUT** /api/v1/workspaces/{workspace_id}/provider-policy | Set Workspace Provider Policy |
 
+
+
+## workspaceHostedProvidersGetWorkspaceProviderFilters
+
+> WorkspaceProviderFiltersPublic workspaceHostedProvidersGetWorkspaceProviderFilters(workspaceId)
+
+Get Workspace Provider Filters
+
+The workspace\&#39;s provider and model maker filters, with its organization\&#39;s read-only.  Any member of the workspace may read it.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  WorkspaceHostedProvidersApi,
+} from '';
+import type { WorkspaceHostedProvidersGetWorkspaceProviderFiltersRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const config = new Configuration({ 
+    // To configure API key authorization: XApiKeyAuth
+    apiKey: "YOUR API KEY",
+    // To configure API key authorization: ApiKeyAuth
+    apiKey: "YOUR API KEY",
+  });
+  const api = new WorkspaceHostedProvidersApi(config);
+
+  const body = {
+    // string
+    workspaceId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+  } satisfies WorkspaceHostedProvidersGetWorkspaceProviderFiltersRequest;
+
+  try {
+    const data = await api.workspaceHostedProvidersGetWorkspaceProviderFilters(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **workspaceId** | `string` |  | [Defaults to `undefined`] |
+
+### Return type
+
+[**WorkspaceProviderFiltersPublic**](WorkspaceProviderFiltersPublic.md)
+
+### Authorization
+
+[XApiKeyAuth](../README.md#XApiKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | Successful Response |  -  |
+| **422** | Validation Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
 
 
 ## workspaceHostedProvidersGetWorkspaceProviderPolicy
@@ -297,6 +373,83 @@ example().catch(console.error);
 ### Return type
 
 [**WorkspaceHostedProviderPublic**](WorkspaceHostedProviderPublic.md)
+
+### Authorization
+
+[XApiKeyAuth](../README.md#XApiKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth)
+
+### HTTP request headers
+
+- **Content-Type**: `application/json`
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | Successful Response |  -  |
+| **422** | Validation Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## workspaceHostedProvidersSetWorkspaceProviderFilters
+
+> WorkspaceProviderFiltersPublic workspaceHostedProvidersSetWorkspaceProviderFilters(workspaceId, workspaceProviderFiltersRequest)
+
+Set Workspace Provider Filters
+
+Allow or block providers and model makers for this workspace.  An organization owner/admin, or an owner/admin of this workspace, may write it. The lists only narrow what the organization allows: its own filters always apply. Lists are trimmed, lowercased and deduplicated, and a hosted region-pinned name is stored as its provider. Omitted fields keep their stored list; an empty list or null clears one. A provider or model maker may not be both allowed and blocked.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  WorkspaceHostedProvidersApi,
+} from '';
+import type { WorkspaceHostedProvidersSetWorkspaceProviderFiltersRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const config = new Configuration({ 
+    // To configure API key authorization: XApiKeyAuth
+    apiKey: "YOUR API KEY",
+    // To configure API key authorization: ApiKeyAuth
+    apiKey: "YOUR API KEY",
+  });
+  const api = new WorkspaceHostedProvidersApi(config);
+
+  const body = {
+    // string
+    workspaceId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+    // WorkspaceProviderFiltersRequest
+    workspaceProviderFiltersRequest: ...,
+  } satisfies WorkspaceHostedProvidersSetWorkspaceProviderFiltersRequest;
+
+  try {
+    const data = await api.workspaceHostedProvidersSetWorkspaceProviderFilters(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **workspaceId** | `string` |  | [Defaults to `undefined`] |
+| **workspaceProviderFiltersRequest** | [WorkspaceProviderFiltersRequest](WorkspaceProviderFiltersRequest.md) |  | |
+
+### Return type
+
+[**WorkspaceProviderFiltersPublic**](WorkspaceProviderFiltersPublic.md)
 
 ### Authorization
 

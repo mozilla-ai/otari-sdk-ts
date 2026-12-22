@@ -12,11 +12,13 @@ Name | Type
 `created` | number
 `deploymentManaged` | boolean
 `description` | string
+`endpoints` | Array&lt;string&gt;
 `id` | string
 `knowledgeCutoff` | string
 `maxOutputTokens` | number
 `name` | string
 `object` | string
+`ownKey` | boolean
 `ownedBy` | string
 `pricing` | [ModelPricingInfo](ModelPricingInfo.md)
 `pricingSource` | string
@@ -39,11 +41,13 @@ const example = {
   "created": null,
   "deploymentManaged": null,
   "description": null,
+  "endpoints": null,
   "id": null,
   "knowledgeCutoff": null,
   "maxOutputTokens": null,
   "name": null,
   "object": null,
+  "ownKey": null,
   "ownedBy": null,
   "pricing": null,
   "pricingSource": null,

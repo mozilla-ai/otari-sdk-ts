@@ -41,6 +41,7 @@ apis/OrganizationGuardrailDefinitionsApi.ts
 apis/OrganizationGuardrailsApi.ts
 apis/OrganizationKeysApi.ts
 apis/OrganizationPricingApi.ts
+apis/OrganizationProviderFiltersApi.ts
 apis/OrganizationSsoApi.ts
 apis/OrganizationTracesApi.ts
 apis/OrganizationUsageApi.ts
@@ -873,6 +874,9 @@ docs/OrganizationModelPricingPublic.md
 docs/OrganizationModelPricingUpdate.md
 docs/OrganizationModelPricingsPublic.md
 docs/OrganizationPricingApi.md
+docs/OrganizationProviderFiltersApi.md
+docs/OrganizationProviderFiltersPublic.md
+docs/OrganizationProviderFiltersRequest.md
 docs/OrganizationPublic.md
 docs/OrganizationRefusal.md
 docs/OrganizationScopedBudgetCreate.md
@@ -944,6 +948,11 @@ docs/ProviderEndpointPublic.md
 docs/ProviderEndpointUpdateRequest.md
 docs/ProviderEndpointsApi.md
 docs/ProviderEndpointsPublic.md
+docs/ProviderFilterLists.md
+docs/ProviderFilterOption.md
+docs/ProviderFilterPreview.md
+docs/ProviderFilterPreviewRequest.md
+docs/ProviderFilterSource.md
 docs/ProviderHealthResponse.md
 docs/ProviderHealthSchema.md
 docs/ProviderHealthSummary.md
@@ -1169,6 +1178,7 @@ docs/VectorStoreSearchResult.md
 docs/VectorStoreSearchResultsPage.md
 docs/VectorStoreUpdateRequest.md
 docs/VectorStoresApi.md
+docs/VendorFilterOption.md
 docs/VerifyEmailRequest.md
 docs/VerifyEmailResponse.md
 docs/VideoError.md
@@ -1216,6 +1226,8 @@ docs/WorkspaceMemberBudgetPolicyPublic.md
 docs/WorkspaceMemberBudgetPolicyUpdate.md
 docs/WorkspaceMemberPublic.md
 docs/WorkspaceMembersPublic.md
+docs/WorkspaceProviderFiltersPublic.md
+docs/WorkspaceProviderFiltersRequest.md
 docs/WorkspaceProviderKeyOverridePublic.md
 docs/WorkspaceProviderKeyOverrideRequest.md
 docs/WorkspaceProviderKeyOverridesPublic.md
@@ -1988,6 +2000,8 @@ models/OrganizationModelPricingCreate.ts
 models/OrganizationModelPricingPublic.ts
 models/OrganizationModelPricingUpdate.ts
 models/OrganizationModelPricingsPublic.ts
+models/OrganizationProviderFiltersPublic.ts
+models/OrganizationProviderFiltersRequest.ts
 models/OrganizationPublic.ts
 models/OrganizationRefusal.ts
 models/OrganizationScopedBudgetCreate.ts
@@ -2049,6 +2063,11 @@ models/ProviderEndpointCreateRequest.ts
 models/ProviderEndpointPublic.ts
 models/ProviderEndpointUpdateRequest.ts
 models/ProviderEndpointsPublic.ts
+models/ProviderFilterLists.ts
+models/ProviderFilterOption.ts
+models/ProviderFilterPreview.ts
+models/ProviderFilterPreviewRequest.ts
+models/ProviderFilterSource.ts
 models/ProviderHealthResponse.ts
 models/ProviderHealthSchema.ts
 models/ProviderHealthSummary.ts
@@ -2255,6 +2274,7 @@ models/VectorStoreSearchRequest.ts
 models/VectorStoreSearchResult.ts
 models/VectorStoreSearchResultsPage.ts
 models/VectorStoreUpdateRequest.ts
+models/VendorFilterOption.ts
 models/VerifyEmailRequest.ts
 models/VerifyEmailResponse.ts
 models/VideoError.ts
@@ -2296,6 +2316,8 @@ models/WorkspaceMemberBudgetPolicyPublic.ts
 models/WorkspaceMemberBudgetPolicyUpdate.ts
 models/WorkspaceMemberPublic.ts
 models/WorkspaceMembersPublic.ts
+models/WorkspaceProviderFiltersPublic.ts
+models/WorkspaceProviderFiltersRequest.ts
 models/WorkspaceProviderKeyOverridePublic.ts
 models/WorkspaceProviderKeyOverrideRequest.ts
 models/WorkspaceProviderKeyOverridesPublic.ts

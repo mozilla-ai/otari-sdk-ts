@@ -11,6 +11,7 @@ Name | Type
 `defaultPricing` | boolean
 `defaultsAsOf` | Date
 `facets` | [CatalogFacets](CatalogFacets.md)
+`hiddenByProviderFilters` | number
 `metadataAvailable` | boolean
 `models` | [Array&lt;CatalogModelSummary&gt;](CatalogModelSummary.md)
 
@@ -25,6 +26,7 @@ const example = {
   "defaultPricing": null,
   "defaultsAsOf": null,
   "facets": null,
+  "hiddenByProviderFilters": null,
   "metadataAvailable": null,
   "models": null,
 } satisfies CatalogResponse
