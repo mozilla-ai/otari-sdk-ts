@@ -1,14 +1,16 @@
 
 # SearchToolsResponse
 
-Every search instance ``POST /api/v1/search`` can name, or every fetch instance, by where it came from.
+A page of stored instances and all config instances for the requested kind.
 
 ## Properties
 
 Name | Type
 ------------ | -------------
 `config` | [Array&lt;ConfigSearchToolSchema&gt;](ConfigSearchToolSchema.md)
+`hasMore` | boolean
 `stored` | [Array&lt;ListedSearchToolSchema&gt;](ListedSearchToolSchema.md)
+`storedTotal` | number
 
 ## Example
 
@@ -18,7 +20,9 @@ import type { SearchToolsResponse } from ''
 // TODO: Update the object below with actual values
 const example = {
   "config": null,
+  "hasMore": null,
   "stored": null,
+  "storedTotal": null,
 } satisfies SearchToolsResponse
 
 console.log(example)

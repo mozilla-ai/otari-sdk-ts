@@ -8,13 +8,14 @@ All URIs are relative to *http://localhost*
 | [**catalogGetCatalogProvider**](CatalogApi.md#cataloggetcatalogprovider) | **GET** /api/v1/catalog/providers/{name} | Get Catalog Provider |
 | [**catalogListCatalog**](CatalogApi.md#cataloglistcatalog) | **GET** /api/v1/catalog/models | List Catalog |
 | [**catalogListCatalogProviders**](CatalogApi.md#cataloglistcatalogproviders) | **GET** /api/v1/catalog/providers | List Catalog Providers |
+| [**catalogPreviewProviderFilters**](CatalogApi.md#catalogpreviewproviderfilters) | **POST** /api/v1/catalog/provider-filters/preview | Preview Provider Filters |
 | [**catalogRefreshSelectorIndex**](CatalogApi.md#catalogrefreshselectorindex) | **POST** /api/v1/catalog/selectors/refresh | Refresh Selector Index |
 
 
 
 ## catalogGetCatalogModel
 
-> CatalogModelDetail catalogGetCatalogModel(modelId, workspaceId, includeSpeed)
+> CatalogModelDetail catalogGetCatalogModel(modelId, workspaceId, includeFiltered, includeSpeed)
 
 Get Catalog Model
 
@@ -44,6 +45,8 @@ async function example() {
     modelId: modelId_example,
     // string | For a signed-in caller, only the offerings a request billed to this workspace may call. (optional)
     workspaceId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+    // boolean | Include blocked offerings to explain organization policy. They cannot serve requests. (optional)
+    includeFiltered: true,
     // boolean | Fill each offering\'s `speed_7d`, for a caller that reads usage. (optional)
     includeSpeed: true,
   } satisfies CatalogGetCatalogModelRequest;
@@ -67,6 +70,7 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **modelId** | `string` |  | [Defaults to `undefined`] |
 | **workspaceId** | `string` | For a signed-in caller, only the offerings a request billed to this workspace may call. | [Optional] [Defaults to `undefined`] |
+| **includeFiltered** | `boolean` | Include blocked offerings to explain organization policy. They cannot serve requests. | [Optional] [Defaults to `false`] |
 | **includeSpeed** | `boolean` | Fill each offering\&#39;s &#x60;speed_7d&#x60;, for a caller that reads usage. | [Optional] [Defaults to `false`] |
 
 ### Return type
@@ -177,7 +181,7 @@ example().catch(console.error);
 
 ## catalogListCatalog
 
-> CatalogResponse catalogListCatalog(atContext, search, workspaceId, skip, limit, provider, vendor, inputModality, outputModality, capability, type, minContext, maxInput, pricing, source, zeroDataRetention, dataLocation, releasedWithinDays, sort, direction, includeFacets)
+> CatalogResponse catalogListCatalog(atContext, search, workspaceId, providerFilters, skip, limit, provider, vendor, inputModality, outputModality, capability, type, minContext, maxInput, pricing, source, zeroDataRetention, dataLocation, releasedWithinDays, sort, direction, includeFacets)
 
 List Catalog
 
@@ -209,6 +213,8 @@ async function example() {
     search: search_example,
     // string | For a signed-in caller, list only what a request billed to this workspace may call, with its own disabled keys and model lists applied. A workspace the caller cannot see answers 404. Ignored for an API key, which already names its workspace. (optional)
     workspaceId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+    // 'apply' | 'hidden' | With `workspace_id`, `hidden` lists instead only the models the workspace\'s provider and model maker filters hide: those no provider it allows serves. Their prices are every provider\'s. (optional)
+    providerFilters: providerFilters_example,
     // number | Number of matching models to skip. (optional)
     skip: 56,
     // number | Maximum number of models to return. (optional)
@@ -267,6 +273,7 @@ example().catch(console.error);
 | **atContext** | `number` | Compare prices for a request of this many input tokens: each model\&#39;s minimum is taken from the pricing tier that request would settle at. Omitted, the base rates compare. | [Optional] [Defaults to `undefined`] |
 | **search** | `string` | Case-insensitive words, each in a model\&#39;s name, vendor, id, or a selector\&#39;s last path segment; a pasted selector, or part of one with a colon or slash, matches too. Provider instances are the &#x60;provider&#x60; filter\&#39;s. | [Optional] [Defaults to `undefined`] |
 | **workspaceId** | `string` | For a signed-in caller, list only what a request billed to this workspace may call, with its own disabled keys and model lists applied. A workspace the caller cannot see answers 404. Ignored for an API key, which already names its workspace. | [Optional] [Defaults to `undefined`] |
+| **providerFilters** | `apply`, `hidden` | With &#x60;workspace_id&#x60;, &#x60;hidden&#x60; lists instead only the models the workspace\&#39;s provider and model maker filters hide: those no provider it allows serves. Their prices are every provider\&#39;s. | [Optional] [Defaults to `&#39;apply&#39;`] [Enum: apply, hidden] |
 | **skip** | `number` | Number of matching models to skip. | [Optional] [Defaults to `0`] |
 | **limit** | `number` | Maximum number of models to return. | [Optional] [Defaults to `100`] |
 | **provider** | `Array<string>` | Match any named provider instance. | [Optional] |
@@ -377,6 +384,80 @@ example().catch(console.error);
 ### HTTP request headers
 
 - **Content-Type**: Not defined
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | Successful Response |  -  |
+| **422** | Validation Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## catalogPreviewProviderFilters
+
+> ProviderFilterPreview catalogPreviewProviderFilters(providerFilterPreviewRequest)
+
+Preview Provider Filters
+
+How many models an organization or workspace keeps under filters not saved yet, for the settings dialog.  Only a signed-in caller who may change those filters may ask: an organization owner or admin, or for a workspace also its owner or admin. The catalog is the caller\&#39;s active organization\&#39;s. The organization\&#39;s saved filters are counted around a workspace\&#39;s draft and lifted around its own, and a workspace\&#39;s saved filters are lifted either way.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  CatalogApi,
+} from '';
+import type { CatalogPreviewProviderFiltersRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const config = new Configuration({ 
+    // To configure API key authorization: XApiKeyAuth
+    apiKey: "YOUR API KEY",
+    // To configure API key authorization: ApiKeyAuth
+    apiKey: "YOUR API KEY",
+  });
+  const api = new CatalogApi(config);
+
+  const body = {
+    // ProviderFilterPreviewRequest
+    providerFilterPreviewRequest: ...,
+  } satisfies CatalogPreviewProviderFiltersRequest;
+
+  try {
+    const data = await api.catalogPreviewProviderFilters(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **providerFilterPreviewRequest** | [ProviderFilterPreviewRequest](ProviderFilterPreviewRequest.md) |  | |
+
+### Return type
+
+[**ProviderFilterPreview**](ProviderFilterPreview.md)
+
+### Authorization
+
+[XApiKeyAuth](../README.md#XApiKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth)
+
+### HTTP request headers
+
+- **Content-Type**: `application/json`
 - **Accept**: `application/json`
 
 

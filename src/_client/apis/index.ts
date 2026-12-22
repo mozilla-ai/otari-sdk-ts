@@ -42,6 +42,7 @@ export * from './OrganizationGuardrailDefinitionsApi.js';
 export * from './OrganizationGuardrailsApi.js';
 export * from './OrganizationKeysApi.js';
 export * from './OrganizationPricingApi.js';
+export * from './OrganizationProviderFiltersApi.js';
 export * from './OrganizationSsoApi.js';
 export * from './OrganizationTracesApi.js';
 export * from './OrganizationUsageApi.js';

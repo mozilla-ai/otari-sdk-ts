@@ -166,11 +166,11 @@ example().catch(console.error);
 
 ## searchToolsListAllSearchTools
 
-> SearchToolsResponse searchToolsListAllSearchTools(kind)
+> SearchToolsResponse searchToolsListAllSearchTools(kind, skip, limit)
 
 List All Search Tools
 
-List every search instance &#x60;&#x60;POST /api/v1/search&#x60;&#x60; can name, or with &#x60;&#x60;?kind&#x3D;fetch&#x60;&#x60; every fetch instance.  &#x60;&#x60;stored&#x60;&#x60; are the editable rows written through this API; &#x60;&#x60;config&#x60;&#x60; are the config-file entries, which are still honored and are reported so the operator can see the whole set, &#x60;&#x60;builtin_fetch&#x60;&#x60; first among the fetch instances. Keys are never returned, only &#x60;&#x60;last4&#x60;&#x60;.
+List search tool instances, or fetch tool instances with &#x60;&#x60;?kind&#x3D;fetch&#x60;&#x60;.  &#x60;&#x60;stored&#x60;&#x60; contains editable rows for the requested kind in ascending name order. When &#x60;&#x60;has_more&#x60;&#x60; is true, add the number of returned stored rows to &#x60;&#x60;skip&#x60;&#x60; to request the next page. &#x60;&#x60;stored_total&#x60;&#x60; counts stored rows across all pages. &#x60;&#x60;config&#x60;&#x60; contains all config-file entries for the requested kind, with &#x60;&#x60;builtin_fetch&#x60;&#x60; first for fetch. An entry is marked &#x60;&#x60;shadowed&#x60;&#x60; when a stored tool of the same kind and name takes precedence, even if it is on another page. For API keys, the response exposes only &#x60;&#x60;last4&#x60;&#x60;.
 
 ### Example
 
@@ -194,6 +194,10 @@ async function example() {
   const body = {
     // 'search' | 'fetch' | Which instances to list: \'search\' (the default) or \'fetch\'. (optional)
     kind: kind_example,
+    // number | Number of stored tools to skip (optional)
+    skip: 56,
+    // number | Maximum number of stored tools per page (optional)
+    limit: 56,
   } satisfies SearchToolsListAllSearchToolsRequest;
 
   try {
@@ -214,6 +218,8 @@ example().catch(console.error);
 | Name | Type | Description  | Notes |
 |------------- | ------------- | ------------- | -------------|
 | **kind** | `search`, `fetch` | Which instances to list: \&#39;search\&#39; (the default) or \&#39;fetch\&#39;. | [Optional] [Defaults to `&#39;search&#39;`] [Enum: search, fetch] |
+| **skip** | `number` | Number of stored tools to skip | [Optional] [Defaults to `0`] |
+| **limit** | `number` | Maximum number of stored tools per page | [Optional] [Defaults to `1000`] |
 
 ### Return type
 
