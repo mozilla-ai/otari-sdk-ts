@@ -5,6 +5,7 @@ export * from './AgentRecommendersApi.js';
 export * from './AgentTelemetryApi.js';
 export * from './AliasesApi.js';
 export * from './AudioApi.js';
+export * from './AuditApi.js';
 export * from './AuthApi.js';
 export * from './BatchesApi.js';
 export * from './BootstrapApi.js';

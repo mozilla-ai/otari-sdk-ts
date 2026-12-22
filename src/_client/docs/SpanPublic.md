@@ -18,6 +18,8 @@ Name | Type
 `durationMs` | number
 `endTime` | Date
 `errorClass` | string
+`errorCode` | string
+`errorReason` | string
 `inputTokens` | number
 `kind` | string
 `model` | string
@@ -60,6 +62,8 @@ const example = {
   "durationMs": null,
   "endTime": null,
   "errorClass": null,
+  "errorCode": null,
+  "errorReason": null,
   "inputTokens": null,
   "kind": null,
   "model": null,

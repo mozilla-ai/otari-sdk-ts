@@ -656,7 +656,7 @@ async function example() {
     skip: 56,
     // number (optional)
     limit: 56,
-    // 'last_activity' | 'latency' | 'tokens' | 'cost' | 'errors' | What to order by. Latency runs from a session\'s start to its last activity. (optional)
+    // 'last_activity' | 'latency' | 'tokens' | 'cost' | 'errors' | 'spans' | What to order by. Latency runs from a session\'s start to its last activity. (optional)
     sort: sort_example,
     // 'asc' | 'desc' | The direction of `sort`. (optional)
     order: order_example,
@@ -701,7 +701,7 @@ example().catch(console.error);
 |------------- | ------------- | ------------- | -------------|
 | **skip** | `number` |  | [Optional] [Defaults to `0`] |
 | **limit** | `number` |  | [Optional] [Defaults to `50`] |
-| **sort** | `last_activity`, `latency`, `tokens`, `cost`, `errors` | What to order by. Latency runs from a session\&#39;s start to its last activity. | [Optional] [Defaults to `&#39;last_activity&#39;`] [Enum: last_activity, latency, tokens, cost, errors] |
+| **sort** | `last_activity`, `latency`, `tokens`, `cost`, `errors`, `spans` | What to order by. Latency runs from a session\&#39;s start to its last activity. | [Optional] [Defaults to `&#39;last_activity&#39;`] [Enum: last_activity, latency, tokens, cost, errors, spans] |
 | **order** | `asc`, `desc` | The direction of &#x60;sort&#x60;. | [Optional] [Defaults to `&#39;desc&#39;`] [Enum: asc, desc] |
 | **workspaceId** | `string` | Only sessions in this workspace. Narrows the caller\&#39;s scope; never widens it. | [Optional] [Defaults to `undefined`] |
 | **start** | `Date` | Sessions active at or after this instant (ISO 8601). | [Optional] [Defaults to `undefined`] |

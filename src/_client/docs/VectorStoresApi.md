@@ -108,7 +108,7 @@ example().catch(console.error);
 
 Create Vector Store File
 
-Attach a file to a vector store. The file must be one the Files API serves this key, and the key must hold &#x60;&#x60;vector-stores:write&#x60;&#x60;, &#x60;&#x60;files:read&#x60;&#x60; and &#x60;&#x60;inference:run&#x60;&#x60; (403 otherwise), since the file is embedded on its behalf.  The file is queued for ingestion and answered as &#x60;&#x60;in_progress&#x60;&#x60;. Attaching again a file whose ingestion failed on something that may pass (a timeout, an outage, a spent budget) resumes it after the chunks already embedded, while they are kept (&#x60;&#x60;vector_store_ingestion_kept_chunks_days&#x60;&#x60;). Omit both &#x60;&#x60;chunking_strategy&#x60;&#x60; and &#x60;&#x60;attributes&#x60;&#x60; to resume: a request with either one answers 409. A resume starts from the first chunk, so every chunk is embedded, and billed, again, when a write anywhere in the last attempt went unconfirmed, when the worker died on the file\&#39;s last try, or when the file\&#39;s text, attributes or chunking changed since the last chunks were kept.  Attaching again answers 409 after every other failure: the file itself was refused; the key is gone, revoked, expired, short of a scope or now another user\&#39;s; a country list or the provider refused the call; the model refuses the store\&#39;s dimension or no longer resolves; or the store\&#39;s collection is missing or does not match. It also does once the retention sweep has started deleting the kept chunks. Remove the file and attach it anew. A file or store whose removal is under way answers 409 until that removal is finished.  A store is pinned to the model its embedding model name first reached for a file. Once that model no longer resolves on the deployment (its provider instance removed, say), each file fails at its next embedding call, Otari tries to delete its chunks, and attaching it again answers 409 like any failure that cannot pass. A file that fails this way part way through was already billed for the batches embedded before it.
+Attach a file to a vector store. The file must be one the Files API serves this key, and the key must hold &#x60;&#x60;vector-stores:write&#x60;&#x60;, &#x60;&#x60;files:read&#x60;&#x60; and &#x60;&#x60;inference:run&#x60;&#x60; (403 otherwise), since the file is embedded on its behalf.  The file is queued for ingestion and answered as &#x60;&#x60;in_progress&#x60;&#x60;. Attaching again a file whose ingestion failed on something that may pass (a timeout, an outage, a spent budget) resumes it after the chunks already embedded, while they are kept (&#x60;&#x60;vector_store_ingestion_kept_chunks_days&#x60;&#x60;). Omit both &#x60;&#x60;chunking_strategy&#x60;&#x60; and &#x60;&#x60;attributes&#x60;&#x60; to resume: a request with either one answers 409. A resume starts from the first chunk, so every chunk is embedded, and billed, again, when the file\&#39;s text, attributes or chunking changed since the last chunks were kept.  Attaching again answers 409 after every other failure: the file itself was refused; the key is gone, revoked, expired, short of a scope or now another user\&#39;s; a country list or the provider refused the call; the model refuses the store\&#39;s dimension or no longer resolves; or the store\&#39;s collection is missing or does not match. It also does once the retention sweep has started deleting the kept chunks. Remove the file and attach it anew. A file or store whose removal is under way answers 409 until that removal is finished.  A store is pinned to the model its embedding model name first reached for a file. Once that model no longer resolves on the deployment (its provider instance removed, say), each file fails at its next embedding call, Otari tries to delete its chunks, and attaching it again answers 409 like any failure that cannot pass. A file that fails this way part way through was already billed for the batches embedded before it.
 
 ### Example
 
@@ -185,7 +185,7 @@ example().catch(console.error);
 
 Delete Managed Vector Store
 
-Delete any vector store of the workspace, private ones included. Workspace owners and admins only.  The same delete as &#x60;&#x60;DELETE /vector_stores/{id}&#x60;&#x60;: the collection in the vector database first, then Otari\&#39;s records, and a 502 that keeps the records when the database does not confirm the drop.
+Delete any vector store of the workspace, private ones included. Workspace owners and admins only.  The same delete as &#x60;&#x60;DELETE /vector_stores/{id}&#x60;&#x60;: Otari\&#39;s records go at once, and a worker drops the collections afterwards.
 
 ### Example
 
@@ -252,7 +252,6 @@ example().catch(console.error);
 |-------------|-------------|------------------|
 | **200** | Successful Response |  -  |
 | **422** | Validation Error |  -  |
-| **502** | The vector database could not be reached or did not confirm the delete. Otari kept its records and could not confirm what the database did. |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
 
@@ -337,7 +336,7 @@ example().catch(console.error);
 
 Delete Vector Store
 
-Delete a vector store: its collection in the vector database first, then Otari\&#39;s records of it.  The store is marked as being deleted first, which stops its ingestion, and its collection is dropped at once. A write sent before may still create it again; Otari records that it may, but cleans nothing up yet. If the database cannot be reached or does not confirm the drop, the answer is 502 and Otari keeps its records of the store, still marked: make the same delete request again to finish it. Until then attaching a file answers 409. A store with no recorded collection holds no chunks, so it is deleted whether or not its database answers; a collection that may be there all the same is dropped if it can be, and logged if not. The files themselves stay in the Files API.
+Delete a vector store. Answers without reaching the vector database.  Otari\&#39;s records of the store go at once, which stops its ingestion. A worker then drops its collections in the vector database, once more after any write already sent could have landed, and retries a failed drop for a day before listing it under the workspace\&#39;s forgotten stores. The files themselves stay in the Files API.
 
 ### Example
 
@@ -401,7 +400,6 @@ example().catch(console.error);
 |-------------|-------------|------------------|
 | **200** | Successful Response |  -  |
 | **422** | Validation Error |  -  |
-| **502** | The vector database could not be reached or did not confirm the delete. Otari kept its records and could not confirm what the database did. |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
 
@@ -412,7 +410,7 @@ example().catch(console.error);
 
 Delete Vector Store File
 
-Remove a file from a vector store: its chunks in the vector database first, then Otari\&#39;s records of them.  The file is marked as being removed first, which stops its ingestion, and its chunks are deleted at once. A write sent before may still land and stay there; Otari records that it may, but cleans nothing up yet. If the database cannot be reached or does not confirm the removal, the answer is 502 and Otari keeps the file attached, still marked: make the same request again to finish it. Until then attaching it again answers 409. The file itself stays in the Files API.
+Remove a file from a vector store. Answers without reaching the vector database.  The attachment goes at once, which stops its ingestion, and the file can be attached again straight away. A worker then deletes the chunks it wrote, once more after any write already sent could have landed, and retries a failed delete for a day before listing it under the workspace\&#39;s forgotten stores. A file attached again is written under a new generation, which that delete never touches. The file itself stays in the Files API.
 
 ### Example
 
@@ -479,7 +477,6 @@ example().catch(console.error);
 |-------------|-------------|------------------|
 | **200** | Successful Response |  -  |
 | **422** | Validation Error |  -  |
-| **502** | The vector database could not be reached or did not confirm the removal. Otari kept its records and could not confirm what the database did. |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
 
@@ -490,7 +487,7 @@ example().catch(console.error);
 
 Forget Vector Store
 
-Remove Otari\&#39;s records of a store without reaching its vector database. Workspace owners and admins only.  For a store whose database is gone for good, which &#x60;&#x60;DELETE /vector_stores/{id}&#x60;&#x60; refuses (502) to delete. The store, its files, chunk ids and jobs are removed, so its connection and workspace can be deleted afterward. Nothing in the database is deleted: the answer, kept and listed under &#x60;&#x60;/forgotten&#x60;&#x60;, names the collections where chunks may remain and the connection with its address, or, for a store on a former deployment database, only the provider. A store on the deployment\&#39;s database while that is still configured is refused (409).
+Remove Otari\&#39;s records of a store without reaching its vector database. Workspace owners and admins only.  For a store whose database is gone for good, without the day a delete spends retrying it. The store, its files, chunk ids and jobs are removed. Nothing in the database is deleted: the answer, kept and listed under &#x60;&#x60;/forgotten&#x60;&#x60;, names the collections where chunks may remain and the connection with its address, or, for a store on a former deployment database, only the provider. A store on the deployment\&#39;s database while that is still configured is refused (409).
 
 ### Example
 

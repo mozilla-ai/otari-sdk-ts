@@ -24,7 +24,10 @@ Name | Type
 `dispatchMs` | number
 `enclaveAttestation` | [EnclaveAttestationRecord](EnclaveAttestationRecord.md)
 `endpoint` | string
+`errorCode` | string
 `errorMessage` | string
+`errorReason` | string
+`firstChoiceCost` | number
 `id` | string
 `latencyMs` | number
 `model` | string
@@ -37,6 +40,7 @@ Name | Type
 `reasoningTokens` | number
 `requestGroupId` | string
 `requestedModel` | string
+`routingMove` | string
 `routingPlan` | [RoutingPlanRecord](RoutingPlanRecord.md)
 `selectionReason` | string
 `source` | string
@@ -75,7 +79,10 @@ const example = {
   "dispatchMs": null,
   "enclaveAttestation": null,
   "endpoint": null,
+  "errorCode": null,
   "errorMessage": null,
+  "errorReason": null,
+  "firstChoiceCost": null,
   "id": null,
   "latencyMs": null,
   "model": null,
@@ -88,6 +95,7 @@ const example = {
   "reasoningTokens": null,
   "requestGroupId": null,
   "requestedModel": null,
+  "routingMove": null,
   "routingPlan": null,
   "selectionReason": null,
   "source": null,
