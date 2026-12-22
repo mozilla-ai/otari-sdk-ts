@@ -4,6 +4,7 @@ apis/AgentRecommendersApi.ts
 apis/AgentTelemetryApi.ts
 apis/AliasesApi.ts
 apis/AudioApi.ts
+apis/AuditApi.ts
 apis/AuthApi.ts
 apis/BatchesApi.ts
 apis/BootstrapApi.ts
@@ -133,6 +134,11 @@ docs/AttributesValue.md
 docs/AudioApi.md
 docs/AudioContent.md
 docs/AudioSpeechRequest.md
+docs/AuditActorPublic.md
+docs/AuditApi.md
+docs/AuditChangePublic.md
+docs/AuditEventListPublic.md
+docs/AuditEventPublic.md
 docs/AuthApi.md
 docs/AuthenticatePasskeyRequest.md
 docs/AuthorizeResponse.md
@@ -811,6 +817,7 @@ docs/OIDCConnectionPublic.md
 docs/OIDCConnectionRequest.md
 docs/OauthApi.md
 docs/OauthAppsApi.md
+docs/OfferingRatesRecord.md
 docs/OfferingSpeedInfo.md
 docs/OpenAIFileDeleted.md
 docs/OpenAIFileList.md
@@ -893,6 +900,7 @@ docs/PasskeySessionResponse.md
 docs/PasswordLinkPublic.md
 docs/PasswordResponse.md
 docs/PinnedTrafficPublic.md
+docs/PlanAttemptRecord.md
 docs/PlatformBreakGlassCreate.md
 docs/PlatformConnectApi.md
 docs/PlatformConnectStartPublic.md
@@ -969,6 +977,7 @@ docs/RecommendationRefusal.md
 docs/ReencryptSearchToolsResponse.md
 docs/RefusedAddressPublic.md
 docs/RegisterPasskeyRequest.md
+docs/RemovalGivenUp.md
 docs/RequestPasswordResetRequest.md
 docs/RequestPasswordResetResponse.md
 docs/RequestSettlement.md
@@ -1023,6 +1032,7 @@ docs/SelectorIndexResponse.md
 docs/SendTestMailRequest.md
 docs/SendTestMailResponse.md
 docs/ServerToolResults.md
+docs/SessionErrorsPublic.md
 docs/SessionModelPublic.md
 docs/SessionResponse.md
 docs/SetPasswordRequest.md
@@ -1276,6 +1286,10 @@ models/AppliedEditsInner.ts
 models/AttributesValue.ts
 models/AudioContent.ts
 models/AudioSpeechRequest.ts
+models/AuditActorPublic.ts
+models/AuditChangePublic.ts
+models/AuditEventListPublic.ts
+models/AuditEventPublic.ts
 models/AuthenticatePasskeyRequest.ts
 models/AuthorizeResponse.ts
 models/AutoChunkingStrategy.ts
@@ -1923,6 +1937,7 @@ models/OIDCConnectionDomain.ts
 models/OIDCConnectionEnabledRequest.ts
 models/OIDCConnectionPublic.ts
 models/OIDCConnectionRequest.ts
+models/OfferingRatesRecord.ts
 models/OfferingSpeedInfo.ts
 models/OpenAIFileDeleted.ts
 models/OpenAIFileList.ts
@@ -1994,6 +2009,7 @@ models/PasskeySessionResponse.ts
 models/PasswordLinkPublic.ts
 models/PasswordResponse.ts
 models/PinnedTrafficPublic.ts
+models/PlanAttemptRecord.ts
 models/PlatformBreakGlassCreate.ts
 models/PlatformConnectStartPublic.ts
 models/PlatformConnectStatusPublic.ts
@@ -2062,6 +2078,7 @@ models/RecommendationRefusal.ts
 models/ReencryptSearchToolsResponse.ts
 models/RefusedAddressPublic.ts
 models/RegisterPasskeyRequest.ts
+models/RemovalGivenUp.ts
 models/RequestPasswordResetRequest.ts
 models/RequestPasswordResetResponse.ts
 models/RequestSettlement.ts
@@ -2110,6 +2127,7 @@ models/SelectorIndexResponse.ts
 models/SendTestMailRequest.ts
 models/SendTestMailResponse.ts
 models/ServerToolResults.ts
+models/SessionErrorsPublic.ts
 models/SessionModelPublic.ts
 models/SessionResponse.ts
 models/SetPasswordRequest.ts

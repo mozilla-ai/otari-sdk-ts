@@ -123,11 +123,11 @@ async function example() {
     mask: mask_example,
     // number (optional)
     n: 56,
-    // string | Filter to a single event type or metric name (e.g. \\\'tool_result\\\', \\\'claude_code.commit.count\\\') (optional)
+    // string | Only changes to this row. (optional)
     quality: quality_example,
     // string (optional)
     responseFormat: responseFormat_example,
-    // string | Filter to a single event type or metric name (e.g. \\\'tool_result\\\', \\\'claude_code.commit.count\\\') (optional)
+    // string | Only changes to this row. (optional)
     size: size_example,
     // string (optional)
     user: user_example,
@@ -156,9 +156,9 @@ example().catch(console.error);
 | **image2** | `Array<string>` | Same as image. | [Optional] |
 | **mask** | `string` | Where to edit: the transparent areas of this PNG. | [Optional] [Defaults to `undefined`] |
 | **n** | `number` |  | [Optional] [Defaults to `undefined`] |
-| **quality** | `string` | Filter to a single event type or metric name (e.g. \\\&#39;tool_result\\\&#39;, \\\&#39;claude_code.commit.count\\\&#39;) | [Optional] [Defaults to `undefined`] |
+| **quality** | `string` | Only changes to this row. | [Optional] [Defaults to `undefined`] |
 | **responseFormat** | `string` |  | [Optional] [Defaults to `undefined`] |
-| **size** | `string` | Filter to a single event type or metric name (e.g. \\\&#39;tool_result\\\&#39;, \\\&#39;claude_code.commit.count\\\&#39;) | [Optional] [Defaults to `undefined`] |
+| **size** | `string` | Only changes to this row. | [Optional] [Defaults to `undefined`] |
 | **user** | `string` |  | [Optional] [Defaults to `undefined`] |
 
 ### Return type
