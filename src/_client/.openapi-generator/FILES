@@ -93,6 +93,13 @@ docs/ActiveOrganizationMemberPublic.md
 docs/ActiveOrganizationMemberUpdateRequest.md
 docs/ActiveOrganizationMembersPublic.md
 docs/ActiveOrganizationUpdateRequest.md
+docs/ActivityModelPublic.md
+docs/ActivitySessionsPublic.md
+docs/ActivityTaskPublic.md
+docs/ActivityToolPublic.md
+docs/ActivityToolRunsPublic.md
+docs/ActivityToolSessionsPublic.md
+docs/ActivityWorkPublic.md
 docs/AdminApi.md
 docs/AgentModelRecommendation.md
 docs/AgentModelRecommendationRequest.md
@@ -350,6 +357,7 @@ docs/Embedding.md
 docs/EmbeddingData.md
 docs/EmbeddingRequest.md
 docs/EmbeddingResponse.md
+docs/EmbeddingSettings.md
 docs/EmbeddingUsage.md
 docs/EmbeddingsApi.md
 docs/EnclaveAttestationRecord.md
@@ -487,6 +495,7 @@ docs/KeysApi.md
 docs/KnownProviderSchema.md
 docs/KnownProviderSummarySchema.md
 docs/LastError.md
+docs/LastReindex.md
 docs/Limit.md
 docs/ListedSearchToolSchema.md
 docs/LocationInner.md
@@ -986,6 +995,9 @@ docs/RecommendationRefusal.md
 docs/ReencryptSearchToolsResponse.md
 docs/RefusedAddressPublic.md
 docs/RegisterPasskeyRequest.md
+docs/ReindexError.md
+docs/ReindexRefusal.md
+docs/ReindexTarget.md
 docs/RemovalGivenUp.md
 docs/RequestPasswordResetRequest.md
 docs/RequestPasswordResetResponse.md
@@ -1023,6 +1035,7 @@ docs/SavingsBySwap.md
 docs/ScopedBudgetResponse.md
 docs/ScopedBudgetsApi.md
 docs/ScoreQuestion.md
+docs/SearchAccess.md
 docs/SearchApi.md
 docs/SearchChargeLinePublic.md
 docs/SearchChargePublic.md
@@ -1062,6 +1075,8 @@ docs/State.md
 docs/StaticChunking.md
 docs/StaticChunkingStrategy.md
 docs/Stop.md
+docs/StoreMoveSize.md
+docs/StoreStandings.md
 docs/StoredCountryDatabasePublic.md
 docs/StoredPricingTier.md
 docs/StoredSearchToolSchema.md
@@ -1097,6 +1112,8 @@ docs/ToolSettingsApi.md
 docs/ToolSettingsResponse.md
 docs/ToolsApi.md
 docs/ToolsResponse.md
+docs/TraceActivityPublic.md
+docs/TraceActivityToolsPublic.md
 docs/TraceBucketPublic.md
 docs/TraceContentPolicyPublic.md
 docs/TraceCountPublic.md
@@ -1172,6 +1189,13 @@ docs/VectorStoreFileObject.md
 docs/VectorStoreFileUpdateRequest.md
 docs/VectorStoreList.md
 docs/VectorStoreObject.md
+docs/VectorStoreReindexCreateRequest.md
+docs/VectorStoreReindexEstimate.md
+docs/VectorStoreReindexFile.md
+docs/VectorStoreReindexFileList.md
+docs/VectorStoreReindexList.md
+docs/VectorStoreReindexObject.md
+docs/VectorStoreReindexResumeRequest.md
 docs/VectorStoreSearchContent.md
 docs/VectorStoreSearchRequest.md
 docs/VectorStoreSearchResult.md
@@ -1236,6 +1260,12 @@ docs/WorkspaceProviderModelRestrictionsPublic.md
 docs/WorkspaceProviderPolicyPublic.md
 docs/WorkspaceProviderPolicyRequest.md
 docs/WorkspacePublic.md
+docs/WorkspaceReindexEstimate.md
+docs/WorkspaceReindexRefusal.md
+docs/WorkspaceReindexResume.md
+docs/WorkspaceReindexResumeStore.md
+docs/WorkspaceReindexStart.md
+docs/WorkspaceReindexStore.md
 docs/WorkspaceUpdate.md
 docs/WorkspaceWebSearchApi.md
 docs/WorkspaceWebSearchConfigPublic.md
@@ -1261,6 +1291,13 @@ models/ActiveOrganizationMemberPublic.ts
 models/ActiveOrganizationMemberUpdateRequest.ts
 models/ActiveOrganizationMembersPublic.ts
 models/ActiveOrganizationUpdateRequest.ts
+models/ActivityModelPublic.ts
+models/ActivitySessionsPublic.ts
+models/ActivityTaskPublic.ts
+models/ActivityToolPublic.ts
+models/ActivityToolRunsPublic.ts
+models/ActivityToolSessionsPublic.ts
+models/ActivityWorkPublic.ts
 models/AgentModelRecommendation.ts
 models/AgentModelRecommendationRequest.ts
 models/AgentRecommenderCreate.ts
@@ -1504,6 +1541,7 @@ models/Embedding.ts
 models/EmbeddingData.ts
 models/EmbeddingRequest.ts
 models/EmbeddingResponse.ts
+models/EmbeddingSettings.ts
 models/EmbeddingUsage.ts
 models/EnclaveAttestationRecord.ts
 models/EndUserBudgetPublic.ts
@@ -1628,6 +1666,7 @@ models/KeyScope.ts
 models/KnownProviderSchema.ts
 models/KnownProviderSummarySchema.ts
 models/LastError.ts
+models/LastReindex.ts
 models/Limit.ts
 models/ListedSearchToolSchema.ts
 models/LocationInner.ts
@@ -2097,6 +2136,9 @@ models/RecommendationRefusal.ts
 models/ReencryptSearchToolsResponse.ts
 models/RefusedAddressPublic.ts
 models/RegisterPasskeyRequest.ts
+models/ReindexError.ts
+models/ReindexRefusal.ts
+models/ReindexTarget.ts
 models/RemovalGivenUp.ts
 models/RequestPasswordResetRequest.ts
 models/RequestPasswordResetResponse.ts
@@ -2130,6 +2172,7 @@ models/SavingsByAgentType.ts
 models/SavingsBySwap.ts
 models/ScopedBudgetResponse.ts
 models/ScoreQuestion.ts
+models/SearchAccess.ts
 models/SearchChargeLinePublic.ts
 models/SearchChargePublic.ts
 models/SearchProviderOptionSchema.ts
@@ -2166,6 +2209,8 @@ models/State.ts
 models/StaticChunking.ts
 models/StaticChunkingStrategy.ts
 models/Stop.ts
+models/StoreMoveSize.ts
+models/StoreStandings.ts
 models/StoredCountryDatabasePublic.ts
 models/StoredPricingTier.ts
 models/StoredSearchToolSchema.ts
@@ -2198,6 +2243,8 @@ models/ToolMeter.ts
 models/ToolSettingField.ts
 models/ToolSettingsResponse.ts
 models/ToolsResponse.ts
+models/TraceActivityPublic.ts
+models/TraceActivityToolsPublic.ts
 models/TraceBucketPublic.ts
 models/TraceContentPolicyPublic.ts
 models/TraceCountPublic.ts
@@ -2269,6 +2316,13 @@ models/VectorStoreFileObject.ts
 models/VectorStoreFileUpdateRequest.ts
 models/VectorStoreList.ts
 models/VectorStoreObject.ts
+models/VectorStoreReindexCreateRequest.ts
+models/VectorStoreReindexEstimate.ts
+models/VectorStoreReindexFile.ts
+models/VectorStoreReindexFileList.ts
+models/VectorStoreReindexList.ts
+models/VectorStoreReindexObject.ts
+models/VectorStoreReindexResumeRequest.ts
 models/VectorStoreSearchContent.ts
 models/VectorStoreSearchRequest.ts
 models/VectorStoreSearchResult.ts
@@ -2326,6 +2380,12 @@ models/WorkspaceProviderModelRestrictionsPublic.ts
 models/WorkspaceProviderPolicyPublic.ts
 models/WorkspaceProviderPolicyRequest.ts
 models/WorkspacePublic.ts
+models/WorkspaceReindexEstimate.ts
+models/WorkspaceReindexRefusal.ts
+models/WorkspaceReindexResume.ts
+models/WorkspaceReindexResumeStore.ts
+models/WorkspaceReindexStart.ts
+models/WorkspaceReindexStore.ts
 models/WorkspaceUpdate.ts
 models/WorkspaceWebSearchConfigPublic.ts
 models/WorkspaceWebSearchConfigUpdate.ts

@@ -9,9 +9,11 @@ Name | Type
 ------------ | -------------
 `apiBase` | string
 `apiKey` | string
+`caCertificate` | string
 `defaultEmbeddingDimension` | number
 `defaultEmbeddingModel` | string
 `provider` | string
+`region` | string
 
 ## Example
 
@@ -22,9 +24,11 @@ import type { VectorDatabaseConnectionWrite } from ''
 const example = {
   "apiBase": null,
   "apiKey": null,
+  "caCertificate": null,
   "defaultEmbeddingDimension": null,
   "defaultEmbeddingModel": null,
   "provider": null,
+  "region": null,
 } satisfies VectorDatabaseConnectionWrite
 
 console.log(example)

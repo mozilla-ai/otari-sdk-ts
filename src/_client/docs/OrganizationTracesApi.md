@@ -14,6 +14,8 @@ All URIs are relative to *http://localhost*
 | [**organizationTracesListTraces**](OrganizationTracesApi.md#organizationtraceslisttraces) | **GET** /api/v1/organizations/me/traces | List Traces |
 | [**organizationTracesOrganizationBreakGlass**](OrganizationTracesApi.md#organizationtracesorganizationbreakglass) | **POST** /api/v1/organizations/me/traces/{trace_id}/break-glass | Organization Break Glass |
 | [**organizationTracesShareTraceContent**](OrganizationTracesApi.md#organizationtracessharetracecontent) | **POST** /api/v1/organizations/me/traces/{trace_id}/shares | Share Trace Content |
+| [**organizationTracesTraceActivity**](OrganizationTracesApi.md#organizationtracestraceactivity) | **GET** /api/v1/organizations/me/traces/activity | Trace Activity |
+| [**organizationTracesTraceActivityTools**](OrganizationTracesApi.md#organizationtracestraceactivitytools) | **GET** /api/v1/organizations/me/traces/activity/tools | Trace Activity Tools |
 | [**organizationTracesTraceOfRequest**](OrganizationTracesApi.md#organizationtracestraceofrequest) | **GET** /api/v1/organizations/me/traces/requests/{request_id} | Trace Of Request |
 | [**organizationTracesTraceSeries**](OrganizationTracesApi.md#organizationtracestraceseries) | **GET** /api/v1/organizations/me/traces/series | Trace Series |
 
@@ -892,6 +894,208 @@ example().catch(console.error);
 | Status code | Description | Response headers |
 |-------------|-------------|------------------|
 | **201** | Successful Response |  -  |
+| **422** | Validation Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## organizationTracesTraceActivity
+
+> TraceActivityPublic organizationTracesTraceActivity(workspaceId, start, end, userId, apiKeyId, model, harness, sessionSource, hasError, q)
+
+Trace Activity
+
+What the sessions of a window spent and used, by session, model and branch for each quarter of an hour.  &#x60;&#x60;end&#x60;&#x60; defaults to now and never passes it, &#x60;&#x60;start&#x60;&#x60; defaults to a day before &#x60;&#x60;end&#x60;&#x60;, and the window is at most the deployment\&#39;s trace retention long. One that holds too much starts later, at the &#x60;&#x60;start&#x60;&#x60; of the answer. The filters pick sessions as the list does, and each session comes whole, with what ran before &#x60;&#x60;start&#x60;&#x60; or after &#x60;&#x60;end&#x60;&#x60;. One that called no model is left out.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  OrganizationTracesApi,
+} from '';
+import type { OrganizationTracesTraceActivityRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const config = new Configuration({ 
+    // To configure API key authorization: XApiKeyAuth
+    apiKey: "YOUR API KEY",
+    // To configure API key authorization: ApiKeyAuth
+    apiKey: "YOUR API KEY",
+  });
+  const api = new OrganizationTracesApi(config);
+
+  const body = {
+    // string | Only sessions in this workspace. Narrows the caller\'s scope; never widens it. (optional)
+    workspaceId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+    // Date | Sessions active at or after this instant (ISO 8601). (optional)
+    start: 2013-10-20T19:20:30+01:00,
+    // Date | Sessions started before this instant (ISO 8601). (optional)
+    end: 2013-10-20T19:20:30+01:00,
+    // Array<string> | Owning users. (optional)
+    userId: ...,
+    // Array<string> | API keys. (optional)
+    apiKeyId: ...,
+    // Array<string> | Sessions with an LLM call recorded under any of these model ids (exact match). (optional)
+    model: ...,
+    // Array<string> | Agent harnesses. (optional)
+    harness: ...,
+    // Array<'client' | 'harness' | 'otlp' | 'none'> | What grouped the session. (optional)
+    sessionSource: ...,
+    // boolean | Only sessions with, or without, an unrecovered error. (optional)
+    hasError: true,
+    // string | Part of a trace id, session name, harness or user id, in any case. (optional)
+    q: q_example,
+  } satisfies OrganizationTracesTraceActivityRequest;
+
+  try {
+    const data = await api.organizationTracesTraceActivity(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **workspaceId** | `string` | Only sessions in this workspace. Narrows the caller\&#39;s scope; never widens it. | [Optional] [Defaults to `undefined`] |
+| **start** | `Date` | Sessions active at or after this instant (ISO 8601). | [Optional] [Defaults to `undefined`] |
+| **end** | `Date` | Sessions started before this instant (ISO 8601). | [Optional] [Defaults to `undefined`] |
+| **userId** | `Array<string>` | Owning users. | [Optional] |
+| **apiKeyId** | `Array<string>` | API keys. | [Optional] |
+| **model** | `Array<string>` | Sessions with an LLM call recorded under any of these model ids (exact match). | [Optional] |
+| **harness** | `Array<string>` | Agent harnesses. | [Optional] |
+| **sessionSource** | `client`, `harness`, `otlp`, `none` | What grouped the session. | [Optional] [Enum: client, harness, otlp, none] |
+| **hasError** | `boolean` | Only sessions with, or without, an unrecovered error. | [Optional] [Defaults to `undefined`] |
+| **q** | `string` | Part of a trace id, session name, harness or user id, in any case. | [Optional] [Defaults to `undefined`] |
+
+### Return type
+
+[**TraceActivityPublic**](TraceActivityPublic.md)
+
+### Authorization
+
+[XApiKeyAuth](../README.md#XApiKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | Successful Response |  -  |
+| **422** | Validation Error |  -  |
+
+[[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
+
+
+## organizationTracesTraceActivityTools
+
+> TraceActivityToolsPublic organizationTracesTraceActivityTools(workspaceId, start, end, userId, apiKeyId, model, harness, sessionSource, hasError, q)
+
+Trace Activity Tools
+
+How often the sessions of a window ran each tool, for each quarter of an hour.  The window and the filters are those of &#x60;/activity&#x60;, but only what ran between &#x60;&#x60;start&#x60;&#x60; and &#x60;&#x60;end&#x60;&#x60; is counted. A window that holds too much starts later, at the &#x60;&#x60;start&#x60;&#x60; of the answer. A tool call that both the gateway and the agent stored counts once.
+
+### Example
+
+```ts
+import {
+  Configuration,
+  OrganizationTracesApi,
+} from '';
+import type { OrganizationTracesTraceActivityToolsRequest } from '';
+
+async function example() {
+  console.log("🚀 Testing  SDK...");
+  const config = new Configuration({ 
+    // To configure API key authorization: XApiKeyAuth
+    apiKey: "YOUR API KEY",
+    // To configure API key authorization: ApiKeyAuth
+    apiKey: "YOUR API KEY",
+  });
+  const api = new OrganizationTracesApi(config);
+
+  const body = {
+    // string | Only sessions in this workspace. Narrows the caller\'s scope; never widens it. (optional)
+    workspaceId: 38400000-8cf0-11bd-b23e-10b96e4ef00d,
+    // Date | Sessions active at or after this instant (ISO 8601). (optional)
+    start: 2013-10-20T19:20:30+01:00,
+    // Date | Sessions started before this instant (ISO 8601). (optional)
+    end: 2013-10-20T19:20:30+01:00,
+    // Array<string> | Owning users. (optional)
+    userId: ...,
+    // Array<string> | API keys. (optional)
+    apiKeyId: ...,
+    // Array<string> | Sessions with an LLM call recorded under any of these model ids (exact match). (optional)
+    model: ...,
+    // Array<string> | Agent harnesses. (optional)
+    harness: ...,
+    // Array<'client' | 'harness' | 'otlp' | 'none'> | What grouped the session. (optional)
+    sessionSource: ...,
+    // boolean | Only sessions with, or without, an unrecovered error. (optional)
+    hasError: true,
+    // string | Part of a trace id, session name, harness or user id, in any case. (optional)
+    q: q_example,
+  } satisfies OrganizationTracesTraceActivityToolsRequest;
+
+  try {
+    const data = await api.organizationTracesTraceActivityTools(body);
+    console.log(data);
+  } catch (error) {
+    console.error(error);
+  }
+}
+
+// Run the test
+example().catch(console.error);
+```
+
+### Parameters
+
+
+| Name | Type | Description  | Notes |
+|------------- | ------------- | ------------- | -------------|
+| **workspaceId** | `string` | Only sessions in this workspace. Narrows the caller\&#39;s scope; never widens it. | [Optional] [Defaults to `undefined`] |
+| **start** | `Date` | Sessions active at or after this instant (ISO 8601). | [Optional] [Defaults to `undefined`] |
+| **end** | `Date` | Sessions started before this instant (ISO 8601). | [Optional] [Defaults to `undefined`] |
+| **userId** | `Array<string>` | Owning users. | [Optional] |
+| **apiKeyId** | `Array<string>` | API keys. | [Optional] |
+| **model** | `Array<string>` | Sessions with an LLM call recorded under any of these model ids (exact match). | [Optional] |
+| **harness** | `Array<string>` | Agent harnesses. | [Optional] |
+| **sessionSource** | `client`, `harness`, `otlp`, `none` | What grouped the session. | [Optional] [Enum: client, harness, otlp, none] |
+| **hasError** | `boolean` | Only sessions with, or without, an unrecovered error. | [Optional] [Defaults to `undefined`] |
+| **q** | `string` | Part of a trace id, session name, harness or user id, in any case. | [Optional] [Defaults to `undefined`] |
+
+### Return type
+
+[**TraceActivityToolsPublic**](TraceActivityToolsPublic.md)
+
+### Authorization
+
+[XApiKeyAuth](../README.md#XApiKeyAuth), [ApiKeyAuth](../README.md#ApiKeyAuth)
+
+### HTTP request headers
+
+- **Content-Type**: Not defined
+- **Accept**: `application/json`
+
+
+### HTTP response details
+| Status code | Description | Response headers |
+|-------------|-------------|------------------|
+| **200** | Successful Response |  -  |
 | **422** | Validation Error |  -  |
 
 [[Back to top]](#) [[Back to API list]](../README.md#api-endpoints) [[Back to Model list]](../README.md#models) [[Back to README]](../README.md)
