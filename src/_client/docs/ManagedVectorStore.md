@@ -9,6 +9,7 @@ Name | Type
 ------------ | -------------
 `createdAt` | number
 `createdBy` | string
+`embeddingModel` | string
 `fileCount` | number
 `id` | string
 `name` | string
@@ -24,6 +25,7 @@ import type { ManagedVectorStore } from ''
 const example = {
   "createdAt": null,
   "createdBy": null,
+  "embeddingModel": null,
   "fileCount": null,
   "id": null,
   "name": null,

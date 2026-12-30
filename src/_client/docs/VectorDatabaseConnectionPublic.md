@@ -12,10 +12,13 @@ Name | Type
 `defaultEmbeddingDimension` | number
 `defaultEmbeddingModel` | string
 `hasApiKey` | boolean
+`hasCaCertificate` | boolean
 `id` | string
 `last4` | string
 `lastProbe` | [ConnectionProbe](ConnectionProbe.md)
+`notice` | string
 `provider` | string
+`region` | string
 `updatedAt` | Date
 `workspaceId` | string
 
@@ -31,10 +34,13 @@ const example = {
   "defaultEmbeddingDimension": null,
   "defaultEmbeddingModel": null,
   "hasApiKey": null,
+  "hasCaCertificate": null,
   "id": null,
   "last4": null,
   "lastProbe": null,
+  "notice": null,
   "provider": null,
+  "region": null,
   "updatedAt": null,
   "workspaceId": null,
 } satisfies VectorDatabaseConnectionPublic

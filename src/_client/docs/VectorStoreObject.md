@@ -18,6 +18,7 @@ Name | Type
 `metadata` | { [key: string]: string; }
 `name` | string
 `object` | string
+`reindex` | [LastReindex](LastReindex.md)
 `status` | string
 `usageBytes` | number
 `visibility` | string
@@ -40,6 +41,7 @@ const example = {
   "metadata": null,
   "name": null,
   "object": null,
+  "reindex": null,
   "status": null,
   "usageBytes": null,
   "visibility": null,

@@ -383,7 +383,7 @@ No authorization required
 
 Callback Sso
 
-Exchange an authorization code and set the HttpOnly session cookie.  The session is bound to the identity the organization\&#39;s connection resolves to. A refusal is counted as a failed sign-in, and a sign-in that creates the account, or is the first way in to one, is reported to &#x60;&#x60;GrowthSignalPort&#x60;&#x60; once it has committed.  **Maintenance mode freezes this.** A frozen deployment makes no outbound call and spends nobody\&#39;s authorization code.
+Exchange an authorization code and set the HttpOnly session cookie.  The session is bound to the identity the organization\&#39;s connection resolves to. A refusal is counted as a failed sign-in. A successful sign-in is reported to &#x60;&#x60;GrowthSignalPort&#x60;&#x60; once it has committed, and so is one that creates the account or is the first way in to one.  **Maintenance mode freezes this.** A frozen deployment makes no outbound call and spends nobody\&#39;s authorization code.
 
 ### Example
 
