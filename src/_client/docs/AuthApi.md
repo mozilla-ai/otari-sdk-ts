@@ -457,7 +457,7 @@ example().catch(console.error);
 
 Confirm Reset
 
-Complete a password reset, or choose a first password. Single-use: the token stops working after this.  Not throttled with the address-bearing routes, for the reason the verification route gives: the token is the proof.
+Complete a password reset, or choose a first password. Single-use: the token stops working after this.  Not throttled with the address-bearing routes: the token is the proof.
 
 ### Example
 
@@ -2081,7 +2081,7 @@ example().catch(console.error);
 
 Verify Email Route
 
-Confirm an address from its verification link and the password chosen at signup, lifting the sign-in gate.  One refusal for a link that is unknown, expired or spent and for a password that does not match, and a refusal consumes nothing. Refusals are counted per client IP and answer 429 once over the limit, so a held link cannot be used to guess its password; a verification that succeeds is never counted.
+Confirm an address from its verification link and the password chosen at signup, lifting the sign-in gate.  One refusal for a link that is unknown, expired or spent and for a password that does not match, and a refusal consumes nothing. Refusals are counted per client IP and answer 429 once over the limit, so a held link cannot be used to guess its password. An attempt counts while it is being answered, so a burst from one address cannot all pass together, and one that succeeds is given back.
 
 ### Example
 

@@ -106,7 +106,7 @@ example().catch(console.error);
 
 Create Key
 
-Create a new API key in the caller\&#39;s organization.  Requires master key authentication.  If user_id is provided, the key will be associated with that user (creates user if it doesn\&#39;t exist). If user_id is not provided, the key is associated with the shared \&quot;default\&quot; user, which is created on first use. Keys without an explicit owner therefore share one identity, and so share budget, usage, and files.  Where the deployment sets &#x60;&#x60;max_api_key_lifetime_days&#x60;&#x60;, the key needs an expiry no later than its creation plus that many days, and a later one, or none, is refused with 400.  &#x60;&#x60;workspace_id&#x60;&#x60; names a workspace in the caller\&#39;s organization, and omitting it mints into that organization\&#39;s default workspace. A key resolves that organization\&#39;s provider credentials and bills there, so minting into another organization\&#39;s workspace would spend its budget on its credentials.
+Create a new API key in the caller\&#39;s organization.  Deployment operator only: the master key or an operator\&#39;s dashboard session.  If user_id is provided, the key will be associated with that user (creates user if it doesn\&#39;t exist). If user_id is not provided, the key is associated with the shared \&quot;default\&quot; user, which is created on first use. Keys without an explicit owner therefore share one identity, and so share budget, usage, and files.  Where the deployment sets &#x60;&#x60;max_api_key_lifetime_days&#x60;&#x60;, the key needs an expiry no later than its creation plus that many days, and a later one, or none, is refused with 400.  &#x60;&#x60;workspace_id&#x60;&#x60; names a workspace in the caller\&#39;s organization, and omitting it mints into that organization\&#39;s default workspace. A key resolves that organization\&#39;s provider credentials and bills there, so minting into another organization\&#39;s workspace would spend its budget on its credentials.
 
 ### Example
 
@@ -257,7 +257,7 @@ example().catch(console.error);
 
 Delete Key
 
-Delete (revoke) an API key in the caller\&#39;s organization.  Requires master key authentication.
+Delete (revoke) an API key in the caller\&#39;s organization.  Deployment operator only: the master key or an operator\&#39;s dashboard session.
 
 ### Example
 
@@ -482,7 +482,7 @@ example().catch(console.error);
 
 Get Key
 
-Get details of a specific API key in the caller\&#39;s organization.  Requires master key authentication.
+Get details of a specific API key in the caller\&#39;s organization.  Deployment operator only: the master key, or an operator\&#39;s dashboard session or read-only access token.
 
 ### Example
 
@@ -722,7 +722,7 @@ example().catch(console.error);
 
 List Keys
 
-List the API keys in the caller\&#39;s organization.  Requires master key authentication. An unset &#x60;&#x60;workspace_id&#x60;&#x60; lists every key in that organization; naming a workspace in another one lists nothing rather than refusing, so the filter reports no more than the unfiltered read does.
+List the API keys in the caller\&#39;s organization.  Deployment operator only: the master key, or an operator\&#39;s dashboard session or read-only access token.  An unset &#x60;&#x60;workspace_id&#x60;&#x60; lists every key in that organization; naming a workspace in another one lists nothing rather than refusing, so the filter reports no more than the unfiltered read does.
 
 ### Example
 
@@ -964,7 +964,7 @@ example().catch(console.error);
 
 Rotate Key
 
-Rotate an API key\&#39;s secret in place, within the caller\&#39;s organization.  Requires master key authentication.  Generates a new secret for the same key row (id, user, name, expiry, and metadata are preserved) and returns the new raw key once, using the same response shape as key creation. The previous secret stops authenticating immediately; there is no grace window.
+Rotate an API key\&#39;s secret in place, within the caller\&#39;s organization.  Deployment operator only: the master key or an operator\&#39;s dashboard session.  Generates a new secret for the same key row (id, user, name, expiry, and metadata are preserved) and returns the new raw key once, using the same response shape as key creation. The previous secret stops authenticating immediately; there is no grace window.
 
 ### Example
 
@@ -1198,7 +1198,7 @@ example().catch(console.error);
 
 Update Key
 
-Update an API key in the caller\&#39;s organization.  Requires master key authentication. Where the deployment sets &#x60;&#x60;max_api_key_lifetime_days&#x60;&#x60;, an &#x60;&#x60;expires_at&#x60;&#x60; later than the key\&#39;s creation plus that many days, and later than the expiry it holds, is refused with 400, as is clearing an expiry the key has. A key with no expiry may be given one at most that many days from now.
+Update an API key in the caller\&#39;s organization.  Deployment operator only: the master key or an operator\&#39;s dashboard session.  Where the deployment sets &#x60;&#x60;max_api_key_lifetime_days&#x60;&#x60;, an &#x60;&#x60;expires_at&#x60;&#x60; later than the key\&#39;s creation plus that many days, and later than the expiry it holds, is refused with 400, as is clearing an expiry the key has. A key with no expiry may be given one at most that many days from now.
 
 ### Example
 

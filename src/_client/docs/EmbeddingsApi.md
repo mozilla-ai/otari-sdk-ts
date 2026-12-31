@@ -14,7 +14,7 @@ All URIs are relative to *http://localhost*
 
 Create Embedding
 
-OpenAI-compatible embeddings endpoint.  Authentication modes: - Master key + user field: Use specified user (must exist) - API key + user field: Use specified user (must exist) - API key without user field: Use the shared \&quot;default\&quot; user  A priced response carries its cost on &#x60;usage&#x60; as &#x60;cost_usd&#x60; (a six-decimal USD string) and &#x60;pricing_source&#x60;, as a chat completion does; an unpriced one carries neither.
+OpenAI-compatible embeddings endpoint.  Authentication modes: - Master key: the &#x60;&#x60;user&#x60;&#x60; field is required and may name any existing user. - API key: usage and spend bind to the key\&#39;s own user; a &#x60;&#x60;user&#x60;&#x60; naming a   different user is rejected with 403, or ignored when &#x60;&#x60;reject_user_mismatch&#x60;&#x60; is off. - Service key: a &#x60;&#x60;user&#x60;&#x60; other than the key\&#39;s own names one of its end users.  A priced response carries its cost on &#x60;usage&#x60; as &#x60;cost_usd&#x60; (a six-decimal USD string) and &#x60;pricing_source&#x60;, as a chat completion does; an unpriced one carries neither.
 
 ### Example
 

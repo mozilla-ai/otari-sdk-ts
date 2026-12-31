@@ -15,7 +15,7 @@ All URIs are relative to *http://localhost*
 
 Create Decision
 
-Answer typed questions (noul, choice, score) about a state.  &#x60;&#x60;model&#x60;&#x60; is &#x60;&#x60;&lt;provider&gt;:&lt;model&gt;&#x60;&#x60;, where the provider is a &#x60;&#x60;decision_providers&#x60;&#x60; entry, for example &#x60;&#x60;typesafe:jev-latest&#x60;&#x60; or &#x60;&#x60;openrouter:typesafe/jev-1.13&#x60;&#x60;.  Authentication modes: - Master key: the &#x60;&#x60;user&#x60;&#x60; field is required and may name any existing user. - API key: usage and spend bind to the key\&#39;s own user; a &#x60;&#x60;user&#x60;&#x60; naming a   different user is rejected with 403 unless mismatch rejection is off.
+Answer typed questions (noul, choice, score) about a state.  &#x60;&#x60;model&#x60;&#x60; is &#x60;&#x60;&lt;provider&gt;:&lt;model&gt;&#x60;&#x60;, where the provider is a &#x60;&#x60;decision_providers&#x60;&#x60; entry, for example &#x60;&#x60;typesafe:jev-latest&#x60;&#x60; or &#x60;&#x60;openrouter:typesafe/jev-1.13&#x60;&#x60;.  Authentication modes: - Master key: the &#x60;&#x60;user&#x60;&#x60; field is required and may name any existing user. - API key: usage and spend bind to the key\&#39;s own user; a &#x60;&#x60;user&#x60;&#x60; naming a   different user is rejected with 403, or ignored when &#x60;&#x60;reject_user_mismatch&#x60;&#x60; is off. - Service key: a &#x60;&#x60;user&#x60;&#x60; other than the key\&#39;s own names one of its end users.
 
 ### Example
 
