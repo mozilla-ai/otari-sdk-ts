@@ -15,7 +15,7 @@ All URIs are relative to *http://localhost*
 
 Create Speech
 
-OpenAI-compatible audio speech (TTS) endpoint.  Billed on the characters of &#x60;&#x60;input&#x60;&#x60; at a rate priced per character, or one request at a rate priced per request. A model with no rate is refused under &#x60;&#x60;require_pricing&#x60;&#x60;. The body is audio, so the settled cost rides the response headers: &#x60;&#x60;Otari-Cost-USD&#x60;&#x60; and &#x60;&#x60;Otari-Pricing-Source&#x60;&#x60;, the &#x60;&#x60;cost_usd&#x60;&#x60; and &#x60;&#x60;pricing_source&#x60;&#x60; other responses carry on &#x60;&#x60;usage&#x60;&#x60;, and &#x60;&#x60;Otari-Usage-Unit&#x60;&#x60; and &#x60;&#x60;Otari-Usage-Units&#x60;&#x60; for the meter billed and its count.  Authentication modes: - Master key + user field: Use specified user (must exist) - API key + user field: Use specified user (must exist) - API key without user field: Use the shared \&quot;default\&quot; user
+OpenAI-compatible audio speech (TTS) endpoint.  Billed on the characters of &#x60;&#x60;input&#x60;&#x60; at a rate priced per character, or one request at a rate priced per request. A model with no rate is refused under &#x60;&#x60;require_pricing&#x60;&#x60;. The body is audio, so the settled cost rides the response headers: &#x60;&#x60;Otari-Cost-USD&#x60;&#x60; and &#x60;&#x60;Otari-Pricing-Source&#x60;&#x60;, the &#x60;&#x60;cost_usd&#x60;&#x60; and &#x60;&#x60;pricing_source&#x60;&#x60; other responses carry on &#x60;&#x60;usage&#x60;&#x60;, and &#x60;&#x60;Otari-Usage-Unit&#x60;&#x60; and &#x60;&#x60;Otari-Usage-Units&#x60;&#x60; for the meter billed and its count.  Authentication modes: - Master key: the &#x60;&#x60;user&#x60;&#x60; field is required and may name any existing user. - API key: usage and spend bind to the key\&#39;s own user; a &#x60;&#x60;user&#x60;&#x60; naming a   different user is rejected with 403, or ignored when &#x60;&#x60;reject_user_mismatch&#x60;&#x60; is off. - Service key: a &#x60;&#x60;user&#x60;&#x60; other than the key\&#39;s own names one of its end users.
 
 ### Example
 
@@ -89,7 +89,7 @@ example().catch(console.error);
 
 Create Transcription
 
-OpenAI-compatible audio transcription endpoint.  Authentication modes: - Master key + user field: Use specified user (must exist) - API key + user field: Use specified user (must exist) - API key without user field: Use the shared \&quot;default\&quot; user
+OpenAI-compatible audio transcription endpoint.  Authentication modes: - Master key: the &#x60;&#x60;user&#x60;&#x60; field is required and may name any existing user. - API key: usage and spend bind to the key\&#39;s own user; a &#x60;&#x60;user&#x60;&#x60; naming a   different user is rejected with 403, or ignored when &#x60;&#x60;reject_user_mismatch&#x60;&#x60; is off. - Service key: a &#x60;&#x60;user&#x60;&#x60; other than the key\&#39;s own names one of its end users.
 
 ### Example
 

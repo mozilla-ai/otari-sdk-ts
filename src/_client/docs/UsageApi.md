@@ -147,7 +147,7 @@ example().catch(console.error);
 
 Delete Usage Rows
 
-Delete imported usage rows by explicit ids or by filter.  Target either the current selection (&#x60;&#x60;ids&#x60;&#x60;) or everything matching a filter (&#x60;&#x60;by_filter: true&#x60;&#x60; plus optional &#x60;&#x60;source&#x60;&#x60; / &#x60;&#x60;model&#x60;&#x60; / &#x60;&#x60;user_id&#x60;&#x60; / &#x60;&#x60;status&#x60;&#x60; / date range / &#x60;&#x60;priced&#x60;&#x60;). Only imported rows (&#x60;&#x60;counts_toward_budget &#x3D; false&#x60;&#x60;) are ever removed: enforced gateway rows and the spend ledger (&#x60;&#x60;users.spend&#x60;&#x60;) are untouched, so a delete can never desync a budget. Master-key only.
+Delete imported usage rows by explicit ids or by filter.  Target either the current selection (&#x60;&#x60;ids&#x60;&#x60;) or everything matching a filter (&#x60;&#x60;by_filter: true&#x60;&#x60; plus optional &#x60;&#x60;source&#x60;&#x60; / &#x60;&#x60;model&#x60;&#x60; / &#x60;&#x60;user_id&#x60;&#x60; / &#x60;&#x60;status&#x60;&#x60; / date range / &#x60;&#x60;priced&#x60;&#x60;). Only imported rows (&#x60;&#x60;counts_toward_budget &#x3D; false&#x60;&#x60;) are ever removed: enforced gateway rows and the spend ledger (&#x60;&#x60;users.spend&#x60;&#x60;) are untouched, so a delete can never desync a budget. Deployment operator only: the master key or an operator\&#39;s dashboard session.
 
 ### Example
 
@@ -565,7 +565,7 @@ example().catch(console.error);
 
 Set Usage Price Rows
 
-Set the cost of imported usage rows from manual per-1M rates.  Target either the current selection (&#x60;&#x60;ids&#x60;&#x60;) or everything matching a filter (&#x60;&#x60;by_filter: true&#x60;&#x60;). Cost / billing meters / pricing breakdown are recomputed from each row\&#39;s own token counts at the supplied &#x60;&#x60;input&#x60;&#x60; / &#x60;&#x60;output&#x60;&#x60; / &#x60;&#x60;cache_read&#x60;&#x60; / &#x60;&#x60;cache_write&#x60;&#x60; per-1M rates (manual rates, not a recompute from configured pricing). Only imported rows (&#x60;&#x60;counts_toward_budget &#x3D; false&#x60;&#x60;) are touched, so &#x60;&#x60;users.spend&#x60;&#x60; is never affected. Master-key only.
+Set the cost of imported usage rows from manual per-1M rates.  Target either the current selection (&#x60;&#x60;ids&#x60;&#x60;) or everything matching a filter (&#x60;&#x60;by_filter: true&#x60;&#x60;). Cost / billing meters / pricing breakdown are recomputed from each row\&#39;s own token counts at the supplied &#x60;&#x60;input&#x60;&#x60; / &#x60;&#x60;output&#x60;&#x60; / &#x60;&#x60;cache_read&#x60;&#x60; / &#x60;&#x60;cache_write&#x60;&#x60; per-1M rates (manual rates, not a recompute from configured pricing). Only imported rows (&#x60;&#x60;counts_toward_budget &#x3D; false&#x60;&#x60;) are touched, so &#x60;&#x60;users.spend&#x60;&#x60; is never affected. Deployment operator only: the master key or an operator\&#39;s dashboard session.
 
 ### Example
 
